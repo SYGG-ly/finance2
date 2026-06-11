@@ -1,0 +1,122 @@
+import request from '../utils/request'
+import type {
+  CategoryItem,
+  DashboardData,
+  MenuItem,
+  PageResponse,
+  RecordItem,
+  RoleItem,
+  StatisticsData,
+  UserItem,
+} from '../types'
+
+export function getUserPage(params: Record<string, unknown>) {
+  return request.get<any, PageResponse<UserItem>>('/users', { params })
+}
+
+export function createUser(data: Record<string, unknown>) {
+  return request.post<any, UserItem>('/users', data)
+}
+
+export function updateUser(id: number, data: Record<string, unknown>) {
+  return request.put<any, UserItem>(`/users/${id}`, data)
+}
+
+export function updateUserStatus(id: number, status: number) {
+  return request.put<any, null>(`/users/${id}/status`, { status })
+}
+
+export function resetUserPassword(id: number) {
+  return request.put<any, null>(`/users/${id}/reset-password`)
+}
+
+export function getRoles() {
+  return request.get<any, RoleItem[]>('/roles')
+}
+
+export function createRole(data: Record<string, unknown>) {
+  return request.post<any, RoleItem>('/roles', data)
+}
+
+export function updateRole(id: number, data: Record<string, unknown>) {
+  return request.put<any, RoleItem>(`/roles/${id}`, data)
+}
+
+export function deleteRole(id: number) {
+  return request.delete<any, null>(`/roles/${id}`)
+}
+
+export function getRoleMenuIds(id: number) {
+  return request.get<any, number[]>(`/roles/${id}/menus`)
+}
+
+export function saveRoleMenus(id: number, menuIds: number[]) {
+  return request.put<any, null>(`/roles/${id}/menus`, { menuIds })
+}
+
+export function getMenuTree() {
+  return request.get<any, MenuItem[]>('/menus/tree')
+}
+
+export function createMenu(data: Record<string, unknown>) {
+  return request.post<any, MenuItem>('/menus', data)
+}
+
+export function updateMenu(id: number, data: Record<string, unknown>) {
+  return request.put<any, MenuItem>(`/menus/${id}`, data)
+}
+
+export function deleteMenu(id: number) {
+  return request.delete<any, null>(`/menus/${id}`)
+}
+
+export function getCategories(params: Record<string, unknown> = {}) {
+  return request.get<any, CategoryItem[]>('/finance/categories', { params })
+}
+
+export function createCategory(data: Record<string, unknown>) {
+  return request.post<any, CategoryItem>('/finance/categories', data)
+}
+
+export function updateCategory(id: number, data: Record<string, unknown>) {
+  return request.put<any, CategoryItem>(`/finance/categories/${id}`, data)
+}
+
+export function deleteCategory(id: number) {
+  return request.delete<any, null>(`/finance/categories/${id}`)
+}
+
+export function getRecordPage(params: Record<string, unknown>) {
+  return request.get<any, PageResponse<RecordItem>>('/finance/records', { params })
+}
+
+export function getRecordStatistics(params: Record<string, unknown>) {
+  return request.get<any, StatisticsData>('/finance/records/statistics', { params })
+}
+
+export function getDashboard() {
+  return request.get<any, DashboardData>('/finance/dashboard')
+}
+
+export function createRecord(data: Record<string, unknown>) {
+  return request.post<any, RecordItem>('/finance/records', data)
+}
+
+export function updateRecord(id: number, data: Record<string, unknown>) {
+  return request.put<any, RecordItem>(`/finance/records/${id}`, data)
+}
+
+export function deleteRecord(id: number) {
+  return request.delete<any, null>(`/finance/records/${id}`)
+}
+
+export function exportRecords(params: Record<string, unknown>) {
+  return `${window.location.origin}/api/finance/export/records?${new URLSearchParams(
+    Object.entries(params)
+      .filter(([, value]) => value !== undefined && value !== null && value !== '')
+      .reduce<Record<string, string>>((acc, [key, value]) => {
+        acc[key] = String(value)
+        return acc
+      }, {}),
+  ).toString()}`
+}

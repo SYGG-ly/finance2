@@ -1,0 +1,350 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
+import { createRecord, deleteRecord, exportRecords, getCategories, getRecordPage, getRecordStatistics, updateRecord } from '../../api/system'
+import { useAuthStore } from '../../store/auth'
+import type { CategoryItem, RecordItem } from '../../types'
+
+const authStore = useAuthStore()
+const canCreate = computed(() => authStore.hasPermission('record:create'))
+const canEdit = computed(() => authStore.hasPermission('record:edit'))
+const canDelete = computed(() => authStore.hasPermission('record:delete'))
+const canExport = computed(() => authStore.hasPermission('record:export'))
+
+const formRef = ref<FormInstance>()
+const categories = ref<CategoryItem[]>([])
+const dialogVisible = ref(false)
+const editingId = ref<number | null>(null)
+
+const state = reactive({
+  loading: false,
+  list: [] as RecordItem[],
+  total: 0,
+  pageNum: 1,
+  pageSize: 10,
+  recordType: '',
+  keyword: '',
+  stats: {
+    totalIncome: 0,
+    totalExpense: 0,
+    balance: 0,
+  },
+})
+
+const form = reactive({
+  recordType: 'INCOME',
+  categoryId: undefined as number | undefined,
+  amount: undefined as number | undefined,
+  businessDate: '' as string | Date,
+  remark: '',
+})
+
+const rules = {
+  recordType: [{ required: true, message: '请选择收支类型', trigger: 'change' }],
+  categoryId: [{ required: true, message: '请选择所属分类', trigger: 'change' }],
+  amount: [{ required: true, message: '请输入金额', trigger: 'blur' }],
+  businessDate: [{ required: true, message: '请选择收支日期', trigger: 'change' }],
+}
+
+function pad(num: number) {
+  return String(num).padStart(2, '0')
+}
+
+function normalizeDateTime(value: string | Date) {
+  if (value instanceof Date) {
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} ${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`
+  }
+  if (!value) {
+    return ''
+  }
+  return value.replace('T', ' ').slice(0, 19)
+}
+
+async function loadBaseOptions() {
+  categories.value = await getCategories({ status: 1 })
+}
+
+async function loadData() {
+  state.loading = true
+  try {
+    const params = {
+      pageNum: state.pageNum,
+      pageSize: state.pageSize,
+      recordType: state.recordType || undefined,
+      keyword: state.keyword || undefined,
+    }
+    const [pageData, statData] = await Promise.all([
+      getRecordPage(params),
+      getRecordStatistics(params),
+    ])
+    state.list = pageData.list
+    state.total = pageData.total
+    state.stats = statData
+  } finally {
+    state.loading = false
+  }
+}
+
+function availableCategories(type: string) {
+  return categories.value.filter((item) => item.categoryType === type)
+}
+
+function openCreate() {
+  editingId.value = null
+  form.recordType = 'INCOME'
+  form.categoryId = undefined
+  form.amount = undefined
+  form.businessDate = ''
+  form.remark = ''
+  dialogVisible.value = true
+}
+
+function openEdit(row: RecordItem) {
+  editingId.value = row.id
+  form.recordType = row.recordType
+  form.categoryId = row.categoryId
+  form.amount = row.amount
+  form.businessDate = normalizeDateTime(row.businessDate)
+  form.remark = row.remark || ''
+  dialogVisible.value = true
+}
+
+async function submit() {
+  if (!formRef.value) {
+    return
+  }
+  await formRef.value.validate(async (valid) => {
+    if (!valid) {
+      return
+    }
+    const payload = {
+      ...form,
+      businessDate: normalizeDateTime(form.businessDate),
+    }
+    if (editingId.value) {
+      await updateRecord(editingId.value, payload)
+      ElMessage.success('记录修改成功')
+    } else {
+      await createRecord(payload)
+      ElMessage.success('记录创建成功')
+    }
+    dialogVisible.value = false
+    await loadData()
+  })
+}
+
+async function handleDelete(row: RecordItem) {
+  await ElMessageBox.confirm('确认删除这条收支记录吗？', '删除确认', { type: 'warning' })
+  await deleteRecord(row.id)
+  ElMessage.success('记录删除成功')
+  await loadData()
+}
+
+function handleExport() {
+  const url = exportRecords({
+    recordType: state.recordType || undefined,
+    keyword: state.keyword || undefined,
+  })
+  window.open(url, '_blank')
+}
+
+onMounted(async () => {
+  await loadBaseOptions()
+  await loadData()
+})
+</script>
+
+<template>
+  <section class="record-page">
+    <div class="stat-grid">
+      <article class="page-card stat-card">
+        <span>总收入</span>
+        <strong>¥ {{ state.stats.totalIncome }}</strong>
+      </article>
+      <article class="page-card stat-card">
+        <span>总支出</span>
+        <strong>¥ {{ state.stats.totalExpense }}</strong>
+      </article>
+      <article class="page-card stat-card">
+        <span>当期结余</span>
+        <strong>¥ {{ state.stats.balance }}</strong>
+      </article>
+    </div>
+
+    <section class="page-card page">
+      <div class="page-header">
+        <div>
+          <h2>收支记录管理</h2>
+          <p>支持按类型与备注关键字筛选账务记录，并进行新增、编辑、删除、导出。</p>
+        </div>
+        <div class="filters">
+          <el-select v-model="state.recordType" placeholder="收支类型" clearable style="width: 160px">
+            <el-option label="收入" value="INCOME" />
+            <el-option label="支出" value="EXPENSE" />
+          </el-select>
+          <el-input v-model="state.keyword" placeholder="备注关键字" style="width: 220px" @keyup.enter="loadData" />
+          <el-button @click="loadData">查询</el-button>
+          <el-button v-if="canExport" @click="handleExport">导出</el-button>
+          <el-button v-if="canCreate" type="primary" @click="openCreate">新增记录</el-button>
+        </div>
+      </div>
+
+      <el-table :data="state.list" v-loading="state.loading">
+        <el-table-column prop="recordType" label="类型" min-width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.recordType === 'INCOME' ? 'success' : 'danger'">
+              {{ row.recordType === 'INCOME' ? '收入' : '支出' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="categoryName" label="分类" min-width="120" />
+        <el-table-column prop="amount" label="金额" min-width="120" />
+        <el-table-column prop="businessDate" label="收支日期" min-width="180" />
+        <el-table-column prop="remark" label="备注" min-width="180" />
+        <el-table-column prop="creatorName" label="创建人" min-width="120" />
+        <el-table-column label="操作" min-width="160" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="canEdit" link type="primary" @click="openEdit(row)">编辑</el-button>
+            <el-button v-if="canDelete" link type="danger" @click="handleDelete(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="pager">
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :current-page="state.pageNum"
+          :page-size="state.pageSize"
+          :total="state.total"
+          @current-change="(page: number) => { state.pageNum = page; loadData() }"
+        />
+      </div>
+    </section>
+
+    <el-dialog
+      v-model="dialogVisible"
+      :title="editingId ? '编辑记录' : '新增记录'"
+      width="560px"
+      top="6vh"
+      class="form-dialog"
+    >
+      <div class="dialog-scroll">
+        <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
+          <el-form-item label="收支类型" prop="recordType">
+            <el-select v-model="form.recordType" style="width: 100%" @change="form.categoryId = undefined">
+              <el-option label="收入" value="INCOME" />
+              <el-option label="支出" value="EXPENSE" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="所属分类" prop="categoryId">
+            <el-select v-model="form.categoryId" style="width: 100%">
+              <el-option
+                v-for="item in availableCategories(form.recordType)"
+                :key="item.id"
+                :label="item.categoryName"
+                :value="item.id"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="金额" prop="amount">
+            <el-input-number v-model="form.amount" :min="0.01" :precision="2" :step="1" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="收支日期" prop="businessDate">
+            <el-date-picker
+              v-model="form.businessDate"
+              type="datetime"
+              value-format="YYYY-MM-DD HH:mm:ss"
+              placeholder="请选择收支日期"
+              style="width: 100%"
+            />
+          </el-form-item>
+          <el-form-item label="备注">
+            <el-input v-model="form.remark" type="textarea" :rows="3" placeholder="请输入备注" />
+          </el-form-item>
+        </el-form>
+      </div>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="submit">保存</el-button>
+      </template>
+    </el-dialog>
+  </section>
+</template>
+
+<style scoped>
+.record-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.stat-card {
+  padding: 20px 24px;
+}
+
+.stat-card span {
+  color: #64748b;
+}
+
+.stat-card strong {
+  display: block;
+  margin-top: 10px;
+  font-size: 28px;
+  color: #0f172a;
+}
+
+.page {
+  padding: 24px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.page-header h2 {
+  margin: 0 0 6px;
+}
+
+.page-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.filters {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.dialog-scroll {
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+:deep(.form-dialog .el-dialog) {
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+:deep(.form-dialog .el-dialog__body) {
+  overflow: hidden;
+}
+</style>

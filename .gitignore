@@ -1,0 +1,14 @@
+.idea/
+.vscode/
+
+backend/target/
+
+frontend/node_modules/
+frontend/dist/
+
+*.log
+*.out
+*.err
+
+.DS_Store
+Thumbs.db
