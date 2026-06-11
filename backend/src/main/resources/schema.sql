@@ -112,6 +112,7 @@ INSERT INTO sys_menu (id, menu_name, menu_type, parent_id, route_path, component
 (4, '菜单管理', 'MENU', 0, '/menus', 'menus/index', 'Menu', 4, 'menu:view', 1, 1, NOW(), NOW(), 0),
 (5, '分类管理', 'MENU', 0, '/categories', 'categories/index', 'Collection', 5, 'category:view', 1, 1, NOW(), NOW(), 0),
 (6, '收支记录', 'MENU', 0, '/records', 'records/index', 'Tickets', 6, 'record:view', 1, 1, NOW(), NOW(), 0),
+(22, '操作日志', 'MENU', 0, '/logs', 'logs/index', 'Document', 7, 'log:view', 1, 1, NOW(), NOW(), 0),
 (7, '新增用户', 'BUTTON', 2, '', '', '', 1, 'user:create', 0, 1, NOW(), NOW(), 0),
 (8, '编辑用户', 'BUTTON', 2, '', '', '', 2, 'user:edit', 0, 1, NOW(), NOW(), 0),
 (9, '重置密码', 'BUTTON', 2, '', '', '', 3, 'user:reset', 0, 1, NOW(), NOW(), 0),
@@ -129,7 +130,7 @@ INSERT INTO sys_menu (id, menu_name, menu_type, parent_id, route_path, component
 (21, '导出记录', 'BUTTON', 6, '', '', '', 4, 'record:export', 0, 1, NOW(), NOW(), 0);
 
 INSERT INTO sys_role_menu (role_id, menu_id) VALUES
-(1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (1, 9), (1, 10), (1, 11), (1, 12), (1, 13), (1, 14), (1, 15), (1, 16), (1, 17), (1, 18), (1, 19), (1, 20), (1, 21),
+(1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (1, 9), (1, 10), (1, 11), (1, 12), (1, 13), (1, 14), (1, 15), (1, 16), (1, 17), (1, 18), (1, 19), (1, 20), (1, 21), (1, 22),
 (2, 1), (2, 5), (2, 6), (2, 16), (2, 17), (2, 18), (2, 19), (2, 20), (2, 21),
 (3, 1), (3, 6), (3, 18), (3, 19), (3, 20);
 

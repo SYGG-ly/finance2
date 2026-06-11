@@ -1,8 +1,11 @@
+import axios from 'axios'
 import request from '../utils/request'
+import { getToken } from '../utils/storage'
 import type {
   CategoryItem,
   DashboardData,
   MenuItem,
+  OperationLogItem,
   PageResponse,
   RecordItem,
   RoleItem,
@@ -111,12 +114,23 @@ export function deleteRecord(id: number) {
 }
 
 export function exportRecords(params: Record<string, unknown>) {
-  return `${window.location.origin}/api/finance/export/records?${new URLSearchParams(
+  const query = new URLSearchParams(
     Object.entries(params)
       .filter(([, value]) => value !== undefined && value !== null && value !== '')
       .reduce<Record<string, string>>((acc, [key, value]) => {
         acc[key] = String(value)
         return acc
       }, {}),
-  ).toString()}`
+  ).toString()
+
+  return axios.get<Blob>(`/api/finance/export/records${query ? `?${query}` : ''}`, {
+    responseType: 'blob',
+    headers: {
+      Authorization: `Bearer ${getToken()}`,
+    },
+  }).then((response) => response.data)
+}
+
+export function getOperationLogPage(params: Record<string, unknown>) {
+  return request.get<any, PageResponse<OperationLogItem>>('/logs', { params })
 }

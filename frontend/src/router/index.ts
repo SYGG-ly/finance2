@@ -43,6 +43,11 @@ const routes = [
         name: 'records',
         component: () => import('../views/records/RecordView.vue'),
       },
+      {
+        path: 'logs',
+        name: 'logs',
+        component: () => import('../views/logs/OperationLogView.vue'),
+      },
     ],
   },
 ]

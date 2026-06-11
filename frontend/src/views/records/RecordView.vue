@@ -140,12 +140,20 @@ async function handleDelete(row: RecordItem) {
   await loadData()
 }
 
-function handleExport() {
-  const url = exportRecords({
+async function handleExport() {
+  const blob = await exportRecords({
     recordType: state.recordType || undefined,
     keyword: state.keyword || undefined,
   })
-  window.open(url, '_blank')
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = '收支记录导出.xlsx'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  window.URL.revokeObjectURL(url)
+  ElMessage.success('导出成功')
 }
 
 onMounted(async () => {

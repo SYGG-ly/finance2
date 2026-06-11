@@ -101,3 +101,16 @@ export interface DashboardData {
   expenseCategoryRatio: CategoryRatioItem[]
   recentSevenDays: TrendPoint[]
 }
+
+export interface OperationLogItem {
+  id: number
+  moduleName: string
+  operationType: string
+  operatorId: number
+  operatorName: string
+  requestUri: string
+  requestMethod: string
+  requestParam?: string
+  resultStatus: number
+  operationTime: string
+}
