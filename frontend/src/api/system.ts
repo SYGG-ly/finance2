@@ -78,6 +78,10 @@ export function getCategories(params: Record<string, unknown> = {}) {
   return request.get<any, CategoryItem[]>('/finance/categories', { params })
 }
 
+export function getCategoryOptions(params: Record<string, unknown> = {}) {
+  return request.get<any, CategoryItem[]>('/finance/categories/options', { params })
+}
+
 export function createCategory(data: Record<string, unknown>) {
   return request.post<any, CategoryItem>('/finance/categories', data)
 }

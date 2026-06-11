@@ -6,7 +6,7 @@ import {
   createRecord,
   deleteRecord,
   exportRecords,
-  getCategories,
+  getCategoryOptions,
   getRecordDetail,
   getRecordPage,
   getRecordStatistics,
@@ -90,7 +90,7 @@ function buildQueryParams(): RecordQueryParams {
 }
 
 async function loadBaseOptions() {
-  categories.value = await getCategories({ status: 1 })
+  categories.value = await getCategoryOptions({ status: 1 })
 }
 
 async function loadData() {

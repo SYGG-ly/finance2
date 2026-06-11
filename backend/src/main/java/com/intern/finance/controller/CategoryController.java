@@ -35,6 +35,12 @@ public class CategoryController {
         return ApiResponse.success(categoryService.list(request));
     }
 
+    @GetMapping("/options")
+    public ApiResponse<List<FinanceCategory>> options(CategoryQueryRequest request) {
+        permissionService.requirePermission("record:view");
+        return ApiResponse.success(categoryService.list(request));
+    }
+
     @PostMapping
     public ApiResponse<FinanceCategory> create(@Valid @RequestBody CategorySaveRequest request) {
         permissionService.requirePermission("category:edit");
