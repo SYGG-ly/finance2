@@ -1,13 +1,21 @@
 <script setup lang="ts">
-import { nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import * as echarts from 'echarts'
-import { getDashboard } from '../../api/system'
+import { ElMessage } from 'element-plus'
+import { getDashboard, streamOperationLogAudit } from '../../api/system'
+import { useAuthStore } from '../../store/auth'
 import type { DashboardData } from '../../types'
 
+const AUDIT_SESSION_KEY = 'dashboard_ai_audit_streamed_v2'
+const authStore = useAuthStore()
 const loading = ref(false)
+const auditLoading = ref(false)
+const auditText = ref('')
+const auditError = ref('')
 const trendRef = ref<HTMLElement | null>(null)
 const ratioRef = ref<HTMLElement | null>(null)
 const recentRef = ref<HTMLElement | null>(null)
+const isSuperAdmin = computed(() => authStore.user?.roleCode === 'SUPER_ADMIN')
 
 const data = reactive<DashboardData>({
   overview: {
@@ -32,6 +40,36 @@ async function loadData() {
     renderCharts()
   } finally {
     loading.value = false
+  }
+}
+
+async function loadAudit() {
+  if (!isSuperAdmin.value || sessionStorage.getItem(AUDIT_SESSION_KEY) === '1') {
+    return
+  }
+
+  auditLoading.value = true
+  auditText.value = ''
+  auditError.value = ''
+  sessionStorage.setItem(AUDIT_SESSION_KEY, '1')
+
+  try {
+    await streamOperationLogAudit({
+      onMessage: (chunk) => {
+        auditText.value += chunk
+      },
+      onError: (message) => {
+        auditError.value = message
+      },
+      onDone: () => {
+        auditLoading.value = false
+      },
+    })
+  } catch (error) {
+    sessionStorage.removeItem(AUDIT_SESSION_KEY)
+    auditLoading.value = false
+    auditError.value = error instanceof Error ? error.message : '日志智能审计暂时不可用'
+    ElMessage.error(auditError.value)
   }
 }
 
@@ -79,7 +117,10 @@ function renderCharts() {
   }
 }
 
-onMounted(loadData)
+onMounted(async () => {
+  await loadData()
+  await loadAudit()
+})
 </script>
 
 <template>
@@ -121,6 +162,19 @@ onMounted(loadData)
         <div ref="ratioRef" class="chart-box"></div>
       </article>
     </section>
+
+    <article v-if="isSuperAdmin" class="page-card audit-card">
+      <div class="chart-head">
+        <h3>AI 日志审计</h3>
+        <p>仅统计最近 7 天日志，登录后本次会话只生成一次。</p>
+      </div>
+      <div class="audit-body">
+        <p v-if="auditText" class="audit-text">{{ auditText }}</p>
+        <p v-else-if="auditLoading" class="audit-placeholder">正在生成简短审计结论...</p>
+        <p v-else-if="auditError" class="audit-error">{{ auditError }}</p>
+        <p v-else class="audit-placeholder">暂无审计结果。</p>
+      </div>
+    </article>
 
     <article class="page-card chart-card">
       <div class="chart-head">
@@ -186,6 +240,10 @@ onMounted(loadData)
   padding: 22px 24px;
 }
 
+.audit-card {
+  padding: 22px 24px;
+}
+
 .chart-head h3 {
   margin: 0 0 6px;
   font-size: 18px;
@@ -202,5 +260,28 @@ onMounted(loadData)
 
 .chart-box--wide {
   height: 360px;
+}
+
+.audit-body {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+}
+
+.audit-text {
+  margin: 0;
+  line-height: 1.8;
+  color: #0f172a;
+  white-space: pre-wrap;
+}
+
+.audit-placeholder {
+  margin: 0;
+  color: #64748b;
+}
+
+.audit-error {
+  margin: 0;
+  color: #dc2626;
 }
 </style>

@@ -5,10 +5,13 @@ backend/target/
 
 frontend/node_modules/
 frontend/dist/
+frontend/playwright-artifacts/
 
 *.log
 *.out
 *.err
+*.xlsx
+*.csv
 
 .DS_Store
 Thumbs.db

@@ -147,3 +147,64 @@ export function exportRecords(params: Record<string, unknown>) {
 export function getOperationLogPage(params: Record<string, unknown>) {
   return request.get<any, PageResponse<OperationLogItem>>('/logs', { params })
 }
+
+export async function streamOperationLogAudit(
+  handlers: {
+    onMessage?: (chunk: string) => void
+    onError?: (message: string) => void
+    onDone?: () => void
+  },
+) {
+  const response = await fetch('/api/logs/audit-stream', {
+    headers: {
+      Authorization: `Bearer ${getToken()}`,
+      Accept: 'text/event-stream',
+    },
+  })
+
+  if (!response.ok) {
+    let message = '日志智能审计请求失败'
+    try {
+      const payload = await response.json()
+      message = payload.message || message
+    } catch {
+      message = response.status === 403 ? '无权限执行当前操作' : message
+    }
+    throw new Error(message)
+  }
+
+  const reader = response.body?.getReader()
+  if (!reader) {
+    throw new Error('无法读取审计结果')
+  }
+
+  const decoder = new TextDecoder('utf-8')
+  let buffer = ''
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) {
+      handlers.onDone?.()
+      break
+    }
+
+    buffer += decoder.decode(value, { stream: true })
+    const blocks = buffer.split('\n\n')
+    buffer = blocks.pop() || ''
+
+    for (const block of blocks) {
+      const eventMatch = block.match(/event:\s*(.+)/)
+      const dataMatch = block.match(/data:\s*([\s\S]+)/)
+      const event = eventMatch?.[1]?.trim()
+      const data = dataMatch?.[1]?.trim() || ''
+
+      if (event === 'message') {
+        handlers.onMessage?.(data)
+      } else if (event === 'error') {
+        handlers.onError?.(data || '日志智能审计暂时不可用')
+      } else if (event === 'done') {
+        handlers.onDone?.()
+      }
+    }
+  }
+}

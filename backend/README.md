@@ -9,9 +9,8 @@
 - MySQL 8
 
 ## 启动前准备
-
-1. 创建数据库并执行 [schema.sql](./src/main/resources/schema.sql)
-2. 修改 [application.yml](./src/main/resources/application.yml) 中的数据库账号密码
+1. 创建数据库并执行 [schema.sql](F:\实习项目\backend\src\main\resources\schema.sql)
+2. 修改 [application.yml](F:\实习项目\backend\src\main\resources\application.yml) 中的数据库账号密码
 3. 在当前目录执行：
 
 ```bash

@@ -3,6 +3,8 @@ import type { LoginUser } from '../types'
 import { getCurrentUser, login } from '../api/auth'
 import { getToken, getUser, removeToken, removeUser, setToken, setUser } from '../utils/storage'
 
+const AUDIT_SESSION_KEY = 'dashboard_ai_audit_streamed_v2'
+
 function collectPermissions(menus: LoginUser['menus'], permissions: Set<string>) {
   for (const menu of menus) {
     if (menu.permissionCode) {
@@ -35,6 +37,7 @@ export const useAuthStore = defineStore('auth', {
       const data = await login(payload)
       this.token = data.token || ''
       this.user = data
+      sessionStorage.removeItem(AUDIT_SESSION_KEY)
       setToken(this.token)
       setUser(data)
       return data
@@ -52,6 +55,7 @@ export const useAuthStore = defineStore('auth', {
     logout() {
       this.token = ''
       this.user = null
+      sessionStorage.removeItem(AUDIT_SESSION_KEY)
       removeToken()
       removeUser()
     },
