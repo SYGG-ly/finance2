@@ -7,6 +7,7 @@ import type {
   MenuItem,
   OperationLogItem,
   PageResponse,
+  RecordQueryParams,
   RecordItem,
   RoleItem,
   StatisticsData,
@@ -89,11 +90,11 @@ export function deleteCategory(id: number) {
   return request.delete<any, null>(`/finance/categories/${id}`)
 }
 
-export function getRecordPage(params: Record<string, unknown>) {
+export function getRecordPage(params: RecordQueryParams) {
   return request.get<any, PageResponse<RecordItem>>('/finance/records', { params })
 }
 
-export function getRecordStatistics(params: Record<string, unknown>) {
+export function getRecordStatistics(params: RecordQueryParams) {
   return request.get<any, StatisticsData>('/finance/records/statistics', { params })
 }
 
@@ -113,12 +114,20 @@ export function deleteRecord(id: number) {
   return request.delete<any, null>(`/finance/records/${id}`)
 }
 
+export function batchDeleteRecords(ids: number[]) {
+  return request.post<any, null>('/finance/records/batch-delete', { ids })
+}
+
+export function getRecordDetail(id: number) {
+  return request.get<any, RecordItem>(`/finance/records/${id}`)
+}
+
 export function exportRecords(params: Record<string, unknown>) {
   const query = new URLSearchParams(
     Object.entries(params)
       .filter(([, value]) => value !== undefined && value !== null && value !== '')
       .reduce<Record<string, string>>((acc, [key, value]) => {
-        acc[key] = String(value)
+        acc[key] = Array.isArray(value) ? value.join(',') : String(value)
         return acc
       }, {}),
   ).toString()

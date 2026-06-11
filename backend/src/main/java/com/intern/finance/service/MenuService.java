@@ -50,6 +50,7 @@ public class MenuService {
     }
 
     public SysMenu create(MenuSaveRequest request) {
+        validateRoutePath(request.getRoutePath(), null);
         SysMenu menu = new SysMenu();
         fillMenu(menu, request);
         menu.setCreatedAt(LocalDateTime.now());
@@ -60,6 +61,7 @@ public class MenuService {
     }
 
     public SysMenu update(Long id, MenuSaveRequest request) {
+        validateRoutePath(request.getRoutePath(), id);
         SysMenu menu = requireMenu(id);
         fillMenu(menu, request);
         menu.setUpdatedAt(LocalDateTime.now());
@@ -100,6 +102,19 @@ public class MenuService {
         menu.setPermissionCode(request.getPermissionCode());
         menu.setVisible(request.getVisible());
         menu.setStatus(request.getStatus());
+    }
+
+    private void validateRoutePath(String routePath, Long excludeId) {
+        if (routePath == null || routePath.isBlank()) {
+            return;
+        }
+        List<SysMenu> menus = menuMapper.selectList(new LambdaQueryWrapper<SysMenu>()
+            .eq(SysMenu::getRoutePath, routePath)
+            .eq(SysMenu::getDeleted, 0));
+        boolean exists = menus.stream().anyMatch(item -> !Objects.equals(item.getId(), excludeId));
+        if (exists) {
+            throw new BusinessException("路由地址已存在");
+        }
     }
 
     private List<MenuTreeVO> buildTree(List<SysMenu> menus) {

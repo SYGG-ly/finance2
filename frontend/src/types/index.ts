@@ -78,6 +78,16 @@ export interface RecordItem {
   createdAt: string
 }
 
+export interface RecordQueryParams {
+  pageNum?: number
+  pageSize?: number
+  recordType?: string
+  categoryId?: number
+  keyword?: string
+  startDate?: string
+  endDate?: string
+}
+
 export interface StatisticsData {
   totalIncome: number
   totalExpense: number

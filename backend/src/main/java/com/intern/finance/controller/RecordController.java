@@ -2,6 +2,7 @@ package com.intern.finance.controller;
 
 import com.intern.finance.common.ApiResponse;
 import com.intern.finance.common.PageResponse;
+import com.intern.finance.dto.RecordBatchDeleteRequest;
 import com.intern.finance.dto.RecordQueryRequest;
 import com.intern.finance.dto.RecordSaveRequest;
 import com.intern.finance.service.PermissionService;
@@ -55,6 +56,13 @@ public class RecordController {
     public ApiResponse<Void> delete(@PathVariable Long id) {
         permissionService.requirePermission("record:delete");
         recordService.delete(id);
+        return ApiResponse.success("success", null);
+    }
+
+    @PostMapping("/batch-delete")
+    public ApiResponse<Void> batchDelete(@Valid @RequestBody RecordBatchDeleteRequest request) {
+        permissionService.requirePermission("record:delete");
+        recordService.batchDelete(request.getIds());
         return ApiResponse.success("success", null);
     }
 

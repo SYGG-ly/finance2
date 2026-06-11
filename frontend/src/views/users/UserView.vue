@@ -18,6 +18,8 @@ const editingId = ref<number | null>(null)
 const state = reactive({
   loading: false,
   keyword: '',
+  status: undefined as number | undefined,
+  roleId: undefined as number | undefined,
   list: [] as UserItem[],
   total: 0,
   pageNum: 1,
@@ -46,6 +48,8 @@ async function loadData() {
       pageNum: state.pageNum,
       pageSize: state.pageSize,
       keyword: state.keyword || undefined,
+      status: state.status,
+      roleId: state.roleId,
     })
     state.list = data.list
     state.total = data.total
@@ -56,6 +60,14 @@ async function loadData() {
 
 async function loadRoles() {
   roles.value = await getRoles()
+}
+
+function resetFilters() {
+  state.keyword = ''
+  state.status = undefined
+  state.roleId = undefined
+  state.pageNum = 1
+  loadData()
 }
 
 function openCreate() {
@@ -123,10 +135,19 @@ onMounted(async () => {
     <div class="page-header">
       <div>
         <h2>用户管理</h2>
-        <p>查看用户列表、角色归属和账号状态，并支持新增、编辑、重置密码。</p>
+        <p>查看用户列表、角色归属和账号状态，并支持多条件筛选、新增、编辑和重置密码。</p>
       </div>
       <div class="toolbar">
-        <el-input v-model="state.keyword" placeholder="搜索账号或姓名" style="width: 260px" @keyup.enter="loadData" />
+        <el-input v-model="state.keyword" placeholder="搜索账号或姓名" style="width: 220px" @keyup.enter="loadData" />
+        <el-select v-model="state.status" placeholder="状态" clearable style="width: 120px">
+          <el-option label="启用" :value="1" />
+          <el-option label="禁用" :value="0" />
+        </el-select>
+        <el-select v-model="state.roleId" placeholder="角色" clearable style="width: 160px">
+          <el-option v-for="item in roles" :key="item.id" :label="item.roleName" :value="item.id" />
+        </el-select>
+        <el-button @click="loadData">查询</el-button>
+        <el-button @click="resetFilters">重置</el-button>
         <el-button v-if="canCreate" type="primary" @click="openCreate">新增用户</el-button>
       </div>
     </div>
@@ -201,8 +222,9 @@ onMounted(async () => {
 .page-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 18px;
+  gap: 16px;
 }
 
 .page-header h2 {
@@ -218,6 +240,8 @@ onMounted(async () => {
   display: flex;
   gap: 12px;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .pager {

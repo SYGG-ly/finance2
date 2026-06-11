@@ -17,36 +17,43 @@ const routes = [
         path: 'dashboard',
         name: 'dashboard',
         component: () => import('../views/dashboard/DashboardView.vue'),
+        meta: { permission: 'dashboard:view' },
       },
       {
         path: 'users',
         name: 'users',
         component: () => import('../views/users/UserView.vue'),
+        meta: { permission: 'user:view' },
       },
       {
         path: 'roles',
         name: 'roles',
         component: () => import('../views/roles/RoleView.vue'),
+        meta: { permission: 'role:view' },
       },
       {
         path: 'menus',
         name: 'menus',
         component: () => import('../views/menus/MenuView.vue'),
+        meta: { permission: 'menu:view' },
       },
       {
         path: 'categories',
         name: 'categories',
         component: () => import('../views/categories/CategoryView.vue'),
+        meta: { permission: 'category:view' },
       },
       {
         path: 'records',
         name: 'records',
         component: () => import('../views/records/RecordView.vue'),
+        meta: { permission: 'record:view' },
       },
       {
         path: 'logs',
         name: 'logs',
         component: () => import('../views/logs/OperationLogView.vue'),
+        meta: { permission: 'log:view' },
       },
     ],
   },
@@ -77,6 +84,11 @@ router.beforeEach(async (to) => {
       authStore.logout()
       return '/login'
     }
+  }
+
+  const permission = to.meta.permission as string | undefined
+  if (permission && !authStore.hasPermission(permission)) {
+    return authStore.menus[0]?.routePath || '/dashboard'
   }
 
   return true

@@ -14,6 +14,10 @@ const loading = ref(false)
 const dialogVisible = ref(false)
 const editingId = ref<number | null>(null)
 const formRef = ref<FormInstance>()
+const state = reactive({
+  categoryType: '',
+  status: undefined as number | undefined,
+})
 const form = reactive({
   categoryName: '',
   categoryType: 'INCOME',
@@ -30,10 +34,19 @@ const rules = {
 async function loadData() {
   loading.value = true
   try {
-    list.value = await getCategories()
+    list.value = await getCategories({
+      categoryType: state.categoryType || undefined,
+      status: state.status,
+    })
   } finally {
     loading.value = false
   }
+}
+
+function resetFilters() {
+  state.categoryType = ''
+  state.status = undefined
+  loadData()
 }
 
 function openCreate() {
@@ -91,9 +104,21 @@ onMounted(loadData)
     <div class="page-header">
       <div>
         <h2>收支分类管理</h2>
-        <p>维护收入与支出分类，为账务录入提供标准选项。</p>
+        <p>维护收入与支出分类，并支持按类型和状态筛选。</p>
       </div>
-      <el-button v-if="canEdit" type="primary" @click="openCreate">新增分类</el-button>
+      <div class="toolbar">
+        <el-select v-model="state.categoryType" placeholder="分类类型" clearable style="width: 140px">
+          <el-option label="收入" value="INCOME" />
+          <el-option label="支出" value="EXPENSE" />
+        </el-select>
+        <el-select v-model="state.status" placeholder="状态" clearable style="width: 120px">
+          <el-option label="启用" :value="1" />
+          <el-option label="禁用" :value="0" />
+        </el-select>
+        <el-button @click="loadData">查询</el-button>
+        <el-button @click="resetFilters">重置</el-button>
+        <el-button v-if="canEdit" type="primary" @click="openCreate">新增分类</el-button>
+      </div>
     </div>
 
     <el-table :data="list" v-loading="loading">
@@ -157,8 +182,9 @@ onMounted(loadData)
 .page-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 18px;
+  gap: 16px;
 }
 
 .page-header h2 {
@@ -168,5 +194,13 @@ onMounted(loadData)
 .page-header p {
   margin: 0;
   color: #64748b;
+}
+
+.toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 </style>

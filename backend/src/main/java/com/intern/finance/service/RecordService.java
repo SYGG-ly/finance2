@@ -33,6 +33,7 @@ public class RecordService {
     private final OperationLogService operationLogService;
 
     public PageResponse<FinanceRecordVO> page(RecordQueryRequest request) {
+        validateQuery(request);
         Page<FinanceRecord> page = new Page<>(request.getPageNum(), request.getPageSize());
         Page<FinanceRecord> result = recordMapper.selectPage(page, buildWrapper(request, true));
         Map<Long, String> categoryNames = getCategoryNameMap();
@@ -118,7 +119,18 @@ public class RecordService {
         operationLogService.log("收支记录", "删除", "/api/finance/records/" + id, "DELETE", String.valueOf(id), 1);
     }
 
+    public void batchDelete(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException("请选择要删除的记录");
+        }
+        for (Long id : ids) {
+            delete(id);
+        }
+        operationLogService.log("收支记录", "批量删除", "/api/finance/records/batch-delete", "POST", String.valueOf(ids), 1);
+    }
+
     public StatisticsVO statistics(RecordQueryRequest request) {
+        validateQuery(request);
         BigDecimal totalIncome = sumByType(request, "INCOME");
         BigDecimal totalExpense = sumByType(request, "EXPENSE");
         return new StatisticsVO(totalIncome, totalExpense, totalIncome.subtract(totalExpense));
@@ -155,6 +167,13 @@ public class RecordService {
             wrapper.orderByDesc(FinanceRecord::getBusinessDate).orderByDesc(FinanceRecord::getId);
         }
         return wrapper;
+    }
+
+    private void validateQuery(RecordQueryRequest request) {
+        if (request.getStartDate() != null && request.getEndDate() != null
+            && request.getStartDate().isAfter(request.getEndDate())) {
+            throw new BusinessException("开始时间不能大于结束时间");
+        }
     }
 
     private boolean isAdmin(AuthUser currentUser) {

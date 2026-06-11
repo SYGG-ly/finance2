@@ -114,6 +114,7 @@ public class UserService {
 
     public void updateStatus(Long id, Integer status) {
         SysUser user = requireUser(id);
+        assertNotSuperAdmin(user);
         user.setStatus(status);
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.updateById(user);
@@ -148,6 +149,12 @@ public class UserService {
         SysRole role = roleMapper.selectById(roleId);
         if (role == null || !Objects.equals(role.getDeleted(), 0)) {
             throw new BusinessException("角色不存在");
+        }
+    }
+
+    private void assertNotSuperAdmin(SysUser user) {
+        if (Objects.equals(user.getId(), 1L)) {
+            throw new BusinessException("超级管理员账号不可禁用");
         }
     }
 

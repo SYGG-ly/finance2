@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
-import { createRecord, deleteRecord, exportRecords, getCategories, getRecordPage, getRecordStatistics, updateRecord } from '../../api/system'
+import {
+  batchDeleteRecords,
+  createRecord,
+  deleteRecord,
+  exportRecords,
+  getCategories,
+  getRecordDetail,
+  getRecordPage,
+  getRecordStatistics,
+  updateRecord,
+} from '../../api/system'
 import { useAuthStore } from '../../store/auth'
-import type { CategoryItem, RecordItem } from '../../types'
+import type { CategoryItem, RecordItem, RecordQueryParams } from '../../types'
 
 const authStore = useAuthStore()
 const canCreate = computed(() => authStore.hasPermission('record:create'))
@@ -12,9 +22,13 @@ const canDelete = computed(() => authStore.hasPermission('record:delete'))
 const canExport = computed(() => authStore.hasPermission('record:export'))
 
 const formRef = ref<FormInstance>()
+const tableRef = ref()
 const categories = ref<CategoryItem[]>([])
 const dialogVisible = ref(false)
+const detailVisible = ref(false)
 const editingId = ref<number | null>(null)
+const detail = ref<RecordItem | null>(null)
+const selectedIds = ref<number[]>([])
 
 const state = reactive({
   loading: false,
@@ -23,7 +37,10 @@ const state = reactive({
   pageNum: 1,
   pageSize: 10,
   recordType: '',
+  categoryId: undefined as number | undefined,
   keyword: '',
+  dateRange: [] as string[],
+  quickRange: '',
   stats: {
     totalIncome: 0,
     totalExpense: 0,
@@ -60,6 +77,18 @@ function normalizeDateTime(value: string | Date) {
   return value.replace('T', ' ').slice(0, 19)
 }
 
+function buildQueryParams(): RecordQueryParams {
+  return {
+    pageNum: state.pageNum,
+    pageSize: state.pageSize,
+    recordType: state.recordType || undefined,
+    categoryId: state.categoryId,
+    keyword: state.keyword || undefined,
+    startDate: state.dateRange[0] || undefined,
+    endDate: state.dateRange[1] || undefined,
+  }
+}
+
 async function loadBaseOptions() {
   categories.value = await getCategories({ status: 1 })
 }
@@ -67,12 +96,7 @@ async function loadBaseOptions() {
 async function loadData() {
   state.loading = true
   try {
-    const params = {
-      pageNum: state.pageNum,
-      pageSize: state.pageSize,
-      recordType: state.recordType || undefined,
-      keyword: state.keyword || undefined,
-    }
+    const params = buildQueryParams()
     const [pageData, statData] = await Promise.all([
       getRecordPage(params),
       getRecordStatistics(params),
@@ -89,6 +113,10 @@ function availableCategories(type: string) {
   return categories.value.filter((item) => item.categoryType === type)
 }
 
+function filterCategories() {
+  return categories.value.filter((item) => !state.recordType || item.categoryType === state.recordType)
+}
+
 function openCreate() {
   editingId.value = null
   form.recordType = 'INCOME'
@@ -99,6 +127,11 @@ function openCreate() {
   dialogVisible.value = true
 }
 
+async function openDetail(row: RecordItem) {
+  detail.value = await getRecordDetail(row.id)
+  detailVisible.value = true
+}
+
 function openEdit(row: RecordItem) {
   editingId.value = row.id
   form.recordType = row.recordType
@@ -107,6 +140,41 @@ function openEdit(row: RecordItem) {
   form.businessDate = normalizeDateTime(row.businessDate)
   form.remark = row.remark || ''
   dialogVisible.value = true
+}
+
+function handleSelectionChange(rows: RecordItem[]) {
+  selectedIds.value = rows.map((item) => item.id)
+}
+
+function applyQuickRange(type: string) {
+  const now = new Date()
+  const end = new Date(now)
+  end.setHours(23, 59, 59, 0)
+  const start = new Date(now)
+  if (type === 'today') {
+    start.setHours(0, 0, 0, 0)
+  } else if (type === 'week') {
+    const day = start.getDay() || 7
+    start.setDate(start.getDate() - day + 1)
+    start.setHours(0, 0, 0, 0)
+  } else if (type === 'month') {
+    start.setDate(1)
+    start.setHours(0, 0, 0, 0)
+  }
+  state.quickRange = type
+  state.dateRange = [normalizeDateTime(start), normalizeDateTime(end)]
+  state.pageNum = 1
+  loadData()
+}
+
+function resetFilters() {
+  state.recordType = ''
+  state.categoryId = undefined
+  state.keyword = ''
+  state.dateRange = []
+  state.quickRange = ''
+  state.pageNum = 1
+  loadData()
 }
 
 async function submit() {
@@ -140,10 +208,23 @@ async function handleDelete(row: RecordItem) {
   await loadData()
 }
 
+async function handleBatchDelete() {
+  if (!selectedIds.value.length) {
+    ElMessage.warning('请先选择要删除的记录')
+    return
+  }
+  await ElMessageBox.confirm(`确认删除选中的 ${selectedIds.value.length} 条记录吗？`, '批量删除确认', { type: 'warning' })
+  await batchDeleteRecords(selectedIds.value)
+  selectedIds.value = []
+  tableRef.value?.clearSelection?.()
+  ElMessage.success('批量删除成功')
+  await loadData()
+}
+
 async function handleExport() {
   const blob = await exportRecords({
-    recordType: state.recordType || undefined,
-    keyword: state.keyword || undefined,
+    ...buildQueryParams(),
+    ids: selectedIds.value.length ? selectedIds.value : undefined,
   })
   const url = window.URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -174,7 +255,7 @@ onMounted(async () => {
         <strong>¥ {{ state.stats.totalExpense }}</strong>
       </article>
       <article class="page-card stat-card">
-        <span>当期结余</span>
+        <span>当前结余</span>
         <strong>¥ {{ state.stats.balance }}</strong>
       </article>
     </div>
@@ -183,21 +264,43 @@ onMounted(async () => {
       <div class="page-header">
         <div>
           <h2>收支记录管理</h2>
-          <p>支持按类型与备注关键字筛选账务记录，并进行新增、编辑、删除、导出。</p>
+          <p>支持按类型、分类、时间范围和备注关键词筛选，并提供详情、批量删除和导出。</p>
         </div>
         <div class="filters">
-          <el-select v-model="state.recordType" placeholder="收支类型" clearable style="width: 160px">
+          <el-select v-model="state.recordType" placeholder="收支类型" clearable style="width: 140px">
             <el-option label="收入" value="INCOME" />
             <el-option label="支出" value="EXPENSE" />
           </el-select>
-          <el-input v-model="state.keyword" placeholder="备注关键字" style="width: 220px" @keyup.enter="loadData" />
+          <el-select v-model="state.categoryId" placeholder="分类" clearable style="width: 160px">
+            <el-option
+              v-for="item in filterCategories()"
+              :key="item.id"
+              :label="item.categoryName"
+              :value="item.id"
+            />
+          </el-select>
+          <el-date-picker
+            v-model="state.dateRange"
+            type="datetimerange"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            style="width: 340px"
+          />
+          <el-input v-model="state.keyword" placeholder="备注关键词" style="width: 180px" @keyup.enter="loadData" />
+          <el-button :type="state.quickRange === 'today' ? 'primary' : 'default'" plain @click="applyQuickRange('today')">今日</el-button>
+          <el-button :type="state.quickRange === 'week' ? 'primary' : 'default'" plain @click="applyQuickRange('week')">本周</el-button>
+          <el-button :type="state.quickRange === 'month' ? 'primary' : 'default'" plain @click="applyQuickRange('month')">本月</el-button>
           <el-button @click="loadData">查询</el-button>
+          <el-button @click="resetFilters">重置</el-button>
+          <el-button v-if="canDelete" @click="handleBatchDelete">批量删除</el-button>
           <el-button v-if="canExport" @click="handleExport">导出</el-button>
           <el-button v-if="canCreate" type="primary" @click="openCreate">新增记录</el-button>
         </div>
       </div>
 
-      <el-table :data="state.list" v-loading="state.loading">
+      <el-table ref="tableRef" :data="state.list" v-loading="state.loading" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="52" />
         <el-table-column prop="recordType" label="类型" min-width="100">
           <template #default="{ row }">
             <el-tag :type="row.recordType === 'INCOME' ? 'success' : 'danger'">
@@ -210,8 +313,9 @@ onMounted(async () => {
         <el-table-column prop="businessDate" label="收支日期" min-width="180" />
         <el-table-column prop="remark" label="备注" min-width="180" />
         <el-table-column prop="creatorName" label="创建人" min-width="120" />
-        <el-table-column label="操作" min-width="160" fixed="right">
+        <el-table-column label="操作" min-width="190" fixed="right">
           <template #default="{ row }">
+            <el-button link @click="openDetail(row)">详情</el-button>
             <el-button v-if="canEdit" link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button v-if="canDelete" link type="danger" @click="handleDelete(row)">删除</el-button>
           </template>
@@ -277,6 +381,18 @@ onMounted(async () => {
         <el-button type="primary" @click="submit">保存</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="detailVisible" title="记录详情" width="520px">
+      <el-descriptions v-if="detail" :column="1" border>
+        <el-descriptions-item label="收支类型">{{ detail.recordType === 'INCOME' ? '收入' : '支出' }}</el-descriptions-item>
+        <el-descriptions-item label="分类">{{ detail.categoryName }}</el-descriptions-item>
+        <el-descriptions-item label="金额">{{ detail.amount }}</el-descriptions-item>
+        <el-descriptions-item label="收支日期">{{ detail.businessDate }}</el-descriptions-item>
+        <el-descriptions-item label="备注">{{ detail.remark || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="创建人">{{ detail.creatorName }}</el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{ detail.createdAt }}</el-descriptions-item>
+      </el-descriptions>
+    </el-dialog>
   </section>
 </template>
 
@@ -315,7 +431,8 @@ onMounted(async () => {
 .page-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 16px;
   margin-bottom: 18px;
 }
 
@@ -332,6 +449,8 @@ onMounted(async () => {
   display: flex;
   gap: 12px;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
 }
 
 .pager {
