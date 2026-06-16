@@ -42,26 +42,34 @@ public class OperationLogAuditService {
 
     public void streamRecentAudit(OutputStream outputStream) throws IOException {
         BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(outputStream, StandardCharsets.UTF_8));
+        List<SysOperationLog> logs = List.of();
         try {
-            List<SysOperationLog> logs = loadRecentLogs();
+            logs = loadRecentLogs();
             if (logs.isEmpty()) {
-                sendEvent(writer, "message", "最近7天暂无可审计日志。");
+                sendEvent(writer, "message", "最近 7 天暂无可审计日志。");
                 sendEvent(writer, "done", "[DONE]");
                 return;
             }
 
             if (deepSeekProperties.getApiKey() == null || deepSeekProperties.getApiKey().isBlank()) {
-                throw new BusinessException("未配置 DeepSeek API Key，无法执行日志审计");
+                sendEvent(writer, "message", buildLocalAudit(logs, "未配置 DeepSeek API Key，已使用本地规则生成审计结论。"));
+                sendEvent(writer, "done", "[DONE]");
+                return;
             }
 
-            streamFromDeepSeek(buildPrompt(logs), writer);
+            boolean hasAiContent = streamFromDeepSeek(buildPrompt(logs), writer);
+            if (!hasAiContent) {
+                sendEvent(writer, "message", buildLocalAudit(logs, "DeepSeek 暂无返回内容，已使用本地规则生成审计结论。"));
+            }
             sendEvent(writer, "done", "[DONE]");
+        } catch (IOException ex) {
+            log.info("Audit stream connection closed by client: {}", ex.getMessage());
         } catch (BusinessException ex) {
-            sendEvent(writer, "error", ex.getMessage());
+            sendEvent(writer, "message", buildLocalAudit(logs, ex.getMessage() + " 已使用本地规则生成审计结论。"));
             sendEvent(writer, "done", "[DONE]");
         } catch (Exception ex) {
             log.error("AI audit stream failed", ex);
-            sendEvent(writer, "error", "日志智能审计暂时不可用");
+            sendEvent(writer, "message", buildLocalAudit(logs, "AI 日志审计暂时不可用，已使用本地规则生成审计结论。"));
             sendEvent(writer, "done", "[DONE]");
         } finally {
             writer.flush();
@@ -99,12 +107,12 @@ public class OperationLogAuditService {
 
         return String.join("\n",
             "你是后台系统的日志审计助手。",
-            "请基于以下最近7天日志统计，用中文输出完整的审计分析。",
+            "请基于以下最近 7 天日志统计，用中文输出完整的审计分析。",
             "要求：",
             "1. 不要标题，可以分段输出，不要 Markdown。",
-            "2. 不限制字数，但要围绕日志事实展开，不要空话。",
+            "2. 围绕日志事实展开，不要空话，不要编造问题。",
             "3. 重点分析总体情况、高频操作用户、删除行为、权限相关变更、失败操作、潜在风险。",
-            "4. 没有明显异常的部分可以直接说明无明显异常，不要编造问题。",
+            "4. 没有明显异常的部分直接说明无明显异常。",
             "",
             "统计信息：",
             "总操作数: " + total,
@@ -112,12 +120,12 @@ public class OperationLogAuditService {
             "失败数: " + failCount,
             "删除相关操作数: " + deleteCount,
             "权限/角色/菜单变更数: " + permissionChangeCount,
-            "高频操作用户TOP3: " + joinStats(operatorTop),
-            "高频模块TOP3: " + joinStats(moduleTop),
+            "高频操作用户 TOP3: " + joinStats(operatorTop),
+            "高频模块 TOP3: " + joinStats(moduleTop),
             "最近一条日志时间: " + latestTime);
     }
 
-    private void streamFromDeepSeek(String prompt, BufferedWriter writer) throws IOException {
+    private boolean streamFromDeepSeek(String prompt, BufferedWriter writer) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) URI.create(deepSeekProperties.getBaseUrl()).toURL().openConnection();
         connection.setRequestMethod("POST");
         connection.setDoOutput(true);
@@ -148,11 +156,15 @@ public class OperationLogAuditService {
         if (statusCode < 200 || statusCode >= 300) {
             String errorBody = readBody(responseStream);
             log.error("DeepSeek API failed, status={}, body={}", statusCode, errorBody);
-            throw new BusinessException("DeepSeek 审计调用失败");
+            if (statusCode == 401 || statusCode == 403) {
+                throw new BusinessException("DeepSeek API Key 无效或已失效，请更新后重试。");
+            }
+            throw new BusinessException("DeepSeek 审计调用失败。");
         }
 
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(responseStream, StandardCharsets.UTF_8))) {
             String line;
+            boolean hasContent = false;
             while ((line = reader.readLine()) != null) {
                 if (!line.startsWith("data:")) {
                     continue;
@@ -166,13 +178,51 @@ public class OperationLogAuditService {
                 if (!contentNode.isMissingNode() && !contentNode.isNull()) {
                     String content = contentNode.asText();
                     if (!content.isBlank()) {
+                        hasContent = true;
                         sendEvent(writer, "message", content);
                     }
                 }
             }
+            return hasContent;
         } finally {
             connection.disconnect();
         }
+    }
+
+    private String buildLocalAudit(List<SysOperationLog> logs, String reason) {
+        if (logs == null || logs.isEmpty()) {
+            return reason + " 最近 7 天暂无可审计日志。";
+        }
+
+        long total = logs.size();
+        long successCount = logs.stream().filter(log -> Integer.valueOf(1).equals(log.getResultStatus())).count();
+        long failCount = total - successCount;
+        long deleteCount = logs.stream().filter(this::isDeleteAction).count();
+        long permissionChangeCount = logs.stream().filter(this::isPermissionAction).count();
+
+        Map<String, Long> operatorTop = topN(logs.stream()
+            .collect(Collectors.groupingBy(log -> safeText(log.getOperatorName()), Collectors.counting())), 3);
+        Map<String, Long> moduleTop = topN(logs.stream()
+            .collect(Collectors.groupingBy(log -> safeText(log.getModuleName()), Collectors.counting())), 3);
+
+        String latestTime = logs.stream()
+            .map(SysOperationLog::getOperationTime)
+            .filter(time -> time != null)
+            .max(LocalDateTime::compareTo)
+            .map(TIME_FORMATTER::format)
+            .orElse("-");
+
+        String risk = failCount > 0 || deleteCount > 0 || permissionChangeCount > 0
+            ? "需要重点关注失败操作、删除操作以及权限相关变更，建议结合操作人和具体请求参数进一步复核。"
+            : "本周期日志以正常业务操作为主，未发现明显高风险操作。";
+
+        return reason
+            + " 最近 7 天共记录 " + total + " 条操作日志，成功 " + successCount + " 条，失败 " + failCount + " 条。"
+            + " 删除相关操作 " + deleteCount + " 条，权限/角色/菜单相关变更 " + permissionChangeCount + " 条。"
+            + " 高频操作用户 TOP3：" + joinStats(operatorTop) + "。"
+            + " 高频模块 TOP3：" + joinStats(moduleTop) + "。"
+            + " 最近一条日志时间：" + latestTime + "。"
+            + risk;
     }
 
     private void sendEvent(BufferedWriter writer, String event, String data) throws IOException {

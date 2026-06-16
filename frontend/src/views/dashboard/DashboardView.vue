@@ -6,7 +6,6 @@ import { getDashboard, streamOperationLogAudit } from '../../api/system'
 import { useAuthStore } from '../../store/auth'
 import type { DashboardData } from '../../types'
 
-const AUDIT_SESSION_KEY = 'dashboard_ai_audit_streamed_v2'
 const authStore = useAuthStore()
 const loading = ref(false)
 const auditLoading = ref(false)
@@ -44,29 +43,32 @@ async function loadData() {
 }
 
 async function loadAudit() {
-  if (!isSuperAdmin.value || sessionStorage.getItem(AUDIT_SESSION_KEY) === '1') {
+  if (!isSuperAdmin.value) {
     return
   }
 
   auditLoading.value = true
   auditText.value = ''
   auditError.value = ''
-  sessionStorage.setItem(AUDIT_SESSION_KEY, '1')
+  let hasResult = false
 
   try {
     await streamOperationLogAudit({
       onMessage: (chunk) => {
         auditText.value += chunk
+        hasResult = true
       },
       onError: (message) => {
         auditError.value = message
       },
       onDone: () => {
         auditLoading.value = false
+        if (!hasResult && !auditError.value) {
+          auditError.value = '日志智能审计暂无返回结果，请稍后重试'
+        }
       },
     })
   } catch (error) {
-    sessionStorage.removeItem(AUDIT_SESSION_KEY)
     auditLoading.value = false
     auditError.value = error instanceof Error ? error.message : '日志智能审计暂时不可用'
     ElMessage.error(auditError.value)
@@ -128,23 +130,36 @@ onMounted(async () => {
     <section class="hero page-card">
       <div>
         <h1>工作台</h1>
-        <p>查看当前账务总览、月度趋势、分类占比和近七日收支波动。</p>
+        <p>查看当前财务总览、月度趋势、分类占比和近七日收支波动。</p>
       </div>
       <div class="hero-grid">
         <article>
           <span>总收入</span>
-          <strong>¥ {{ data.overview.totalIncome }}</strong>
+          <strong>￥ {{ data.overview.totalIncome }}</strong>
         </article>
         <article>
           <span>总支出</span>
-          <strong>¥ {{ data.overview.totalExpense }}</strong>
+          <strong>￥ {{ data.overview.totalExpense }}</strong>
         </article>
         <article>
           <span>当前结余</span>
-          <strong>¥ {{ data.overview.balance }}</strong>
+          <strong>￥ {{ data.overview.balance }}</strong>
         </article>
       </div>
     </section>
+
+    <article v-if="isSuperAdmin" class="page-card audit-card">
+      <div class="chart-head">
+        <h3>AI 日志审计</h3>
+        <p>统计最近 7 天操作日志，生成权限、删除、失败操作等风险结论。</p>
+      </div>
+      <div class="audit-body">
+        <p v-if="auditText" class="audit-text">{{ auditText }}</p>
+        <p v-else-if="auditLoading" class="audit-placeholder">正在生成日志审计结论...</p>
+        <p v-else-if="auditError" class="audit-error">{{ auditError }}</p>
+        <p v-else class="audit-placeholder">暂无审计结果。</p>
+      </div>
+    </article>
 
     <section class="chart-grid">
       <article class="page-card chart-card">
@@ -162,19 +177,6 @@ onMounted(async () => {
         <div ref="ratioRef" class="chart-box"></div>
       </article>
     </section>
-
-    <article v-if="isSuperAdmin" class="page-card audit-card">
-      <div class="chart-head">
-        <h3>AI 日志审计</h3>
-        <p>仅统计最近 7 天日志，登录后本次会话只生成一次。</p>
-      </div>
-      <div class="audit-body">
-        <p v-if="auditText" class="audit-text">{{ auditText }}</p>
-        <p v-else-if="auditLoading" class="audit-placeholder">正在生成简短审计结论...</p>
-        <p v-else-if="auditError" class="audit-error">{{ auditError }}</p>
-        <p v-else class="audit-placeholder">暂无审计结果。</p>
-      </div>
-    </article>
 
     <article class="page-card chart-card">
       <div class="chart-head">
@@ -285,3 +287,4 @@ onMounted(async () => {
   color: #dc2626;
 }
 </style>
+
