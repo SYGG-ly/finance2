@@ -18,6 +18,8 @@ public class RecordSaveRequest {
     @NotNull
     private Long categoryId;
 
+    private Long bankCardId;
+
     @NotNull
     @DecimalMin("0.01")
     private BigDecimal amount;

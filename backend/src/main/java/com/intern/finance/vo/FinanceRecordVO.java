@@ -12,6 +12,10 @@ public class FinanceRecordVO {
     private String recordType;
     private Long categoryId;
     private String categoryName;
+    private Long bankCardId;
+    private String bankCardName;
+    private String bankName;
+    private String cardNoMasked;
     private BigDecimal amount;
     private LocalDateTime businessDate;
     private String remark;

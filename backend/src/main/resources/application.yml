@@ -21,6 +21,7 @@ mybatis-plus:
 app:
   jwt:
     secret: ${JWT_SECRET:finance-system-demo-secret-key-please-change-123456}
+    # 86400 seconds = 24 hours
     expire-seconds: ${JWT_EXPIRE_SECONDS:86400}
   deepseek:
     api-key: ${DEEPSEEK_API_KEY:}

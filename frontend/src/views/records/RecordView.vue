@@ -6,6 +6,7 @@ import {
   createRecord,
   deleteRecord,
   exportRecords,
+  getBankCardOptions,
   getCategoryOptions,
   getRecordDetail,
   getRecordPage,
@@ -13,7 +14,7 @@ import {
   updateRecord,
 } from '../../api/system'
 import { useAuthStore } from '../../store/auth'
-import type { CategoryItem, RecordItem, RecordQueryParams } from '../../types'
+import type { BankCardOption, CategoryItem, RecordItem, RecordQueryParams } from '../../types'
 
 const authStore = useAuthStore()
 const canCreate = computed(() => authStore.hasPermission('record:create'))
@@ -24,6 +25,7 @@ const canExport = computed(() => authStore.hasPermission('record:export'))
 const formRef = ref<FormInstance>()
 const tableRef = ref()
 const categories = ref<CategoryItem[]>([])
+const bankCards = ref<BankCardOption[]>([])
 const dialogVisible = ref(false)
 const detailVisible = ref(false)
 const editingId = ref<number | null>(null)
@@ -38,6 +40,7 @@ const state = reactive({
   pageSize: 10,
   recordType: '',
   categoryId: undefined as number | undefined,
+  bankCardId: undefined as number | undefined,
   keyword: '',
   dateRange: [] as string[],
   quickRange: '',
@@ -51,6 +54,7 @@ const state = reactive({
 const form = reactive({
   recordType: 'INCOME',
   categoryId: undefined as number | undefined,
+  bankCardId: undefined as number | undefined,
   amount: undefined as number | undefined,
   businessDate: '' as string | Date,
   remark: '',
@@ -83,6 +87,7 @@ function buildQueryParams(): RecordQueryParams {
     pageSize: state.pageSize,
     recordType: state.recordType || undefined,
     categoryId: state.categoryId,
+    bankCardId: state.bankCardId,
     keyword: state.keyword || undefined,
     startDate: state.dateRange[0] || undefined,
     endDate: state.dateRange[1] || undefined,
@@ -90,7 +95,12 @@ function buildQueryParams(): RecordQueryParams {
 }
 
 async function loadBaseOptions() {
-  categories.value = await getCategoryOptions({ status: 1 })
+  const [categoryOptions, bankCardOptions] = await Promise.all([
+    getCategoryOptions({ status: 1 }),
+    getBankCardOptions(),
+  ])
+  categories.value = categoryOptions
+  bankCards.value = bankCardOptions
 }
 
 async function loadData() {
@@ -121,6 +131,7 @@ function openCreate() {
   editingId.value = null
   form.recordType = 'INCOME'
   form.categoryId = undefined
+  form.bankCardId = undefined
   form.amount = undefined
   form.businessDate = ''
   form.remark = ''
@@ -136,6 +147,7 @@ function openEdit(row: RecordItem) {
   editingId.value = row.id
   form.recordType = row.recordType
   form.categoryId = row.categoryId
+  form.bankCardId = row.bankCardId
   form.amount = row.amount
   form.businessDate = normalizeDateTime(row.businessDate)
   form.remark = row.remark || ''
@@ -170,6 +182,7 @@ function applyQuickRange(type: string) {
 function resetFilters() {
   state.recordType = ''
   state.categoryId = undefined
+  state.bankCardId = undefined
   state.keyword = ''
   state.dateRange = []
   state.quickRange = ''
@@ -279,6 +292,14 @@ onMounted(async () => {
               :value="item.id"
             />
           </el-select>
+          <el-select v-model="state.bankCardId" placeholder="银行卡" clearable style="width: 180px">
+            <el-option
+              v-for="item in bankCards"
+              :key="item.id"
+              :label="`${item.cardName} ${item.cardNoMasked}`"
+              :value="item.id"
+            />
+          </el-select>
           <el-date-picker
             v-model="state.dateRange"
             type="datetimerange"
@@ -309,6 +330,12 @@ onMounted(async () => {
           </template>
         </el-table-column>
         <el-table-column prop="categoryName" label="分类" min-width="120" />
+        <el-table-column label="银行卡" min-width="180">
+          <template #default="{ row }">
+            <span v-if="row.bankCardName">{{ row.bankCardName }} {{ row.cardNoMasked }}</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="amount" label="金额" min-width="120" />
         <el-table-column prop="businessDate" label="收支日期" min-width="180" />
         <el-table-column prop="remark" label="备注" min-width="180" />
@@ -362,6 +389,16 @@ onMounted(async () => {
           <el-form-item label="金额" prop="amount">
             <el-input-number v-model="form.amount" :min="0.01" :precision="2" :step="1" style="width: 100%" />
           </el-form-item>
+          <el-form-item label="银行卡">
+            <el-select v-model="form.bankCardId" clearable placeholder="可选择银行卡账户" style="width: 100%">
+              <el-option
+                v-for="item in bankCards"
+                :key="item.id"
+                :label="`${item.cardName} ${item.cardNoMasked}`"
+                :value="item.id"
+              />
+            </el-select>
+          </el-form-item>
           <el-form-item label="收支日期" prop="businessDate">
             <el-date-picker
               v-model="form.businessDate"
@@ -386,6 +423,9 @@ onMounted(async () => {
       <el-descriptions v-if="detail" :column="1" border>
         <el-descriptions-item label="收支类型">{{ detail.recordType === 'INCOME' ? '收入' : '支出' }}</el-descriptions-item>
         <el-descriptions-item label="分类">{{ detail.categoryName }}</el-descriptions-item>
+        <el-descriptions-item label="银行卡">
+          {{ detail.bankCardName ? `${detail.bankCardName} ${detail.cardNoMasked}` : '-' }}
+        </el-descriptions-item>
         <el-descriptions-item label="金额">{{ detail.amount }}</el-descriptions-item>
         <el-descriptions-item label="收支日期">{{ detail.businessDate }}</el-descriptions-item>
         <el-descriptions-item label="备注">{{ detail.remark || '-' }}</el-descriptions-item>

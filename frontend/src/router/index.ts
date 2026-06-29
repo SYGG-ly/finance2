@@ -50,6 +50,18 @@ const routes = [
         meta: { permission: 'record:view' },
       },
       {
+        path: 'bank-cards',
+        name: 'bank-cards',
+        component: () => import('../views/bank-cards/BankCardView.vue'),
+        meta: { permission: 'bank-card:view' },
+      },
+      {
+        path: 'bank-card-logs',
+        name: 'bank-card-logs',
+        component: () => import('../views/bank-cards/BankCardLogView.vue'),
+        meta: { permission: 'bank-card-log:view' },
+      },
+      {
         path: 'logs',
         name: 'logs',
         component: () => import('../views/logs/OperationLogView.vue'),

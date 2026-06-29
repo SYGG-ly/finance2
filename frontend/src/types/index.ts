@@ -70,6 +70,10 @@ export interface RecordItem {
   recordType: string
   categoryId: number
   categoryName: string
+  bankCardId?: number
+  bankCardName?: string
+  bankName?: string
+  cardNoMasked?: string
   amount: number
   businessDate: string
   remark?: string
@@ -83,6 +87,7 @@ export interface RecordQueryParams {
   pageSize?: number
   recordType?: string
   categoryId?: number
+  bankCardId?: number
   keyword?: string
   startDate?: string
   endDate?: string
@@ -123,4 +128,67 @@ export interface OperationLogItem {
   requestParam?: string
   resultStatus: number
   operationTime: string
+}
+
+export interface BankCardItem {
+  id: number
+  cardName: string
+  bankName: string
+  cardNoMasked: string
+  cardNoLast4: string
+  holderName: string
+  accountType: string
+  bindUserId?: number
+  bindUsername?: string
+  bindRealName?: string
+  initialBalance: number
+  balance: number
+  totalIncome: number
+  totalExpense: number
+  recordCount: number
+  isDefault: number
+  status: number
+  remark?: string
+  creatorId: number
+  creatorName: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface BankCardOption {
+  id: number
+  cardName: string
+  bankName: string
+  cardNoMasked: string
+  isDefault: number
+}
+
+export interface BankCardLogItem {
+  id: number
+  bankCardId: number
+  cardName: string
+  bankName: string
+  cardNoMasked: string
+  operationType: string
+  amount?: number
+  recordId?: number
+  description?: string
+  operatorId: number
+  operatorName: string
+  operationTime: string
+}
+
+export interface BankCardBalanceTrendItem {
+  label: string
+  income: number
+  expense: number
+  balance: number
+}
+
+export interface BankCardExpenseRankItem {
+  bankCardId: number
+  cardName: string
+  bankName: string
+  cardNoMasked: string
+  expenseAmount: number
 }

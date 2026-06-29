@@ -12,6 +12,7 @@ public class RecordQueryRequest {
     private long pageSize = 10;
     private String recordType;
     private Long categoryId;
+    private Long bankCardId;
     private String keyword;
 
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")

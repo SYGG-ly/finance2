@@ -3,6 +3,11 @@ import request from '../utils/request'
 import { getToken } from '../utils/storage'
 import type {
   CategoryItem,
+  BankCardItem,
+  BankCardBalanceTrendItem,
+  BankCardExpenseRankItem,
+  BankCardLogItem,
+  BankCardOption,
   DashboardData,
   MenuItem,
   OperationLogItem,
@@ -124,6 +129,42 @@ export function batchDeleteRecords(ids: number[]) {
 
 export function getRecordDetail(id: number) {
   return request.get<any, RecordItem>(`/finance/records/${id}`)
+}
+
+export function getBankCardPage(params: Record<string, unknown>) {
+  return request.get<any, PageResponse<BankCardItem>>('/finance/bank-cards', { params })
+}
+
+export function getBankCardOptions() {
+  return request.get<any, BankCardOption[]>('/finance/bank-cards/options')
+}
+
+export function createBankCard(data: Record<string, unknown>) {
+  return request.post<any, BankCardItem>('/finance/bank-cards', data)
+}
+
+export function updateBankCard(id: number, data: Record<string, unknown>) {
+  return request.put<any, BankCardItem>(`/finance/bank-cards/${id}`, data)
+}
+
+export function unbindBankCard(id: number) {
+  return request.put<any, null>(`/finance/bank-cards/${id}/unbind`)
+}
+
+export function setDefaultBankCard(id: number) {
+  return request.put<any, BankCardItem>(`/finance/bank-cards/${id}/default`)
+}
+
+export function getBankCardBalanceTrend(id: number) {
+  return request.get<any, BankCardBalanceTrendItem[]>(`/finance/bank-cards/${id}/balance-trend`)
+}
+
+export function getBankCardExpenseRank() {
+  return request.get<any, BankCardExpenseRankItem[]>('/finance/bank-cards/expense-rank')
+}
+
+export function getBankCardLogPage(params: Record<string, unknown>) {
+  return request.get<any, PageResponse<BankCardLogItem>>('/finance/bank-card-logs', { params })
 }
 
 export function exportRecords(params: Record<string, unknown>) {
