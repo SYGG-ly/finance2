@@ -96,7 +96,31 @@ onMounted(loadData)
       </div>
     </div>
 
-    <el-table :data="state.list" v-loading="state.loading">
+    
+      <el-skeleton :loading="state.loading" animated>
+        <template #template>
+          <div class="skeleton-table-wrap">
+            <div class="skeleton-t-row skeleton-t-head">
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:18%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:20%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+            </div>
+            <div v-for="n in 8" :key="n" class="skeleton-t-row">
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:18%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:20%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+            </div>
+          </div>
+        </template>
+<el-table :data="state.list">
       <el-table-column prop="operationType" label="操作类型" min-width="130">
         <template #default="{ row }">
           <el-tag :type="operationTag(row.operationType)">{{ operationText(row.operationType) }}</el-tag>
@@ -115,6 +139,7 @@ onMounted(loadData)
       <el-table-column prop="operatorName" label="操作人" min-width="110" />
       <el-table-column prop="operationTime" label="操作时间" min-width="180" />
     </el-table>
+    </el-skeleton>
 
     <div class="pager">
       <el-pagination

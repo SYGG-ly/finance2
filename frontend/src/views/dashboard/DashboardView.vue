@@ -35,10 +35,10 @@ async function loadData() {
     data.monthlyTrend = result.monthlyTrend
     data.expenseCategoryRatio = result.expenseCategoryRatio
     data.recentSevenDays = result.recentSevenDays
-    await nextTick()
-    renderCharts()
   } finally {
     loading.value = false
+    await nextTick()
+    renderCharts()
   }
 }
 
@@ -126,7 +126,21 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="dashboard" v-loading="loading">
+  <section class="dashboard">
+  <el-skeleton :loading="loading" animated>
+    <template #template>
+      <div class="skeleton-stat-grid">
+        <div class="skeleton-stat-card"></div>
+        <div class="skeleton-stat-card"></div>
+        <div class="skeleton-stat-card"></div>
+      </div>
+      <div class="skeleton-chart-grid">
+        <div class="skeleton-chart-box"></div>
+        <div class="skeleton-chart-box"></div>
+      </div>
+      <div class="skeleton-chart-wide"></div>
+    </template>
+
     <section class="hero page-card">
       <div>
         <h1>工作台</h1>
@@ -185,7 +199,8 @@ onMounted(async () => {
       </div>
       <div ref="recentRef" class="chart-box chart-box--wide"></div>
     </article>
-  </section>
+    </el-skeleton>
+</section>
 </template>
 
 <style scoped>
@@ -193,6 +208,9 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .hero {
@@ -205,7 +223,7 @@ onMounted(async () => {
 }
 
 .hero p {
-  color: #64748b;
+  color: #8A7E6E;
 }
 
 .hero-grid {
@@ -218,18 +236,38 @@ onMounted(async () => {
 .hero-grid article {
   padding: 22px;
   border-radius: 18px;
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.1), rgba(249, 115, 22, 0.12));
+  background: linear-gradient(135deg, rgba(205,127,50,0.08), rgba(42,157,143,0.05));
 }
 
 .hero-grid span {
-  color: #475569;
+  color: #8A7E6E;
 }
 
 .hero-grid strong {
   display: block;
   margin-top: 8px;
   font-size: 28px;
-  color: #0f172a;
+  background: linear-gradient(
+    90deg,
+    #3D2B06 0%,
+    #5A3E0A 25%,
+    #7A5C1E 50%,
+    #5A3E0A 75%,
+    #3D2B06 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gold-shimmer 6s ease-in-out infinite;
+}
+
+.hero-grid article:nth-child(2) strong {
+  animation-delay: 0.6s;
+}
+
+.hero-grid article:nth-child(3) strong {
+  animation-delay: 1.2s;
 }
 
 .chart-grid {
@@ -253,7 +291,7 @@ onMounted(async () => {
 
 .chart-head p {
   margin: 0 0 18px;
-  color: #64748b;
+  color: #8A7E6E;
 }
 
 .chart-box {
@@ -273,18 +311,23 @@ onMounted(async () => {
 .audit-text {
   margin: 0;
   line-height: 1.8;
-  color: #0f172a;
+  color: #E8E0D0;
   white-space: pre-wrap;
 }
 
 .audit-placeholder {
   margin: 0;
-  color: #64748b;
+  color: #8A7E6E;
 }
 
 .audit-error {
   margin: 0;
   color: #dc2626;
+}
+
+@keyframes gold-shimmer {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
 }
 </style>
 

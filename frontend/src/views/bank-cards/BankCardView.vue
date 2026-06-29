@@ -210,7 +210,33 @@ onMounted(async () => {
       </div>
     </div>
 
-    <el-table :data="state.list" v-loading="state.loading">
+    
+      <el-skeleton :loading="state.loading" animated>
+        <template #template>
+          <div class="skeleton-table-wrap">
+            <div class="skeleton-t-row skeleton-t-head">
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:18%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+            </div>
+            <div v-for="n in 8" :key="n" class="skeleton-t-row">
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:18%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+            </div>
+          </div>
+        </template>
+<el-table :data="state.list">
       <el-table-column prop="cardName" label="银行卡名称" min-width="140" />
       <el-table-column prop="bankName" label="开户银行" min-width="140" />
       <el-table-column prop="cardNoMasked" label="脱敏卡号" min-width="170" />
@@ -252,6 +278,7 @@ onMounted(async () => {
         </template>
       </el-table-column>
     </el-table>
+    </el-skeleton>
 
     <div class="analysis-grid">
       <section class="analysis-card">
@@ -366,7 +393,7 @@ onMounted(async () => {
 
 .page-header p {
   margin: 0;
-  color: #64748b;
+  color: #8A7E6E;
 }
 
 .filters {
@@ -391,15 +418,16 @@ onMounted(async () => {
 }
 
 .analysis-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(205,127,50,0.1);
   border-radius: 16px;
   padding: 16px;
-  background: #f8fafc;
+  background: rgba(205,127,50,0.04);
 }
 
 .analysis-card h3 {
   margin: 0 0 12px;
   font-size: 16px;
+  color: #E8E0D0;
 }
 
 .dialog-scroll {

@@ -121,7 +121,29 @@ onMounted(loadData)
       </div>
     </div>
 
-    <el-table :data="list" v-loading="loading">
+    
+      <el-skeleton :loading="loading" animated>
+        <template #template>
+          <div class="skeleton-table-wrap">
+            <div class="skeleton-t-row skeleton-t-head">
+              <el-skeleton-item variant="text" style="width:20%" />
+              <el-skeleton-item variant="text" style="width:16%" />
+              <el-skeleton-item variant="text" style="width:24%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+            </div>
+            <div v-for="n in 8" :key="n" class="skeleton-t-row">
+              <el-skeleton-item variant="text" style="width:20%" />
+              <el-skeleton-item variant="text" style="width:16%" />
+              <el-skeleton-item variant="text" style="width:24%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+            </div>
+          </div>
+        </template>
+<el-table :data="list">
       <el-table-column prop="categoryName" label="分类名称" min-width="160" />
       <el-table-column label="类型" min-width="120">
         <template #default="{ row }">
@@ -144,6 +166,7 @@ onMounted(loadData)
         </template>
       </el-table-column>
     </el-table>
+    </el-skeleton>
 
     <el-dialog v-model="dialogVisible" :title="editingId ? '编辑分类' : '新增分类'" width="520px">
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top">

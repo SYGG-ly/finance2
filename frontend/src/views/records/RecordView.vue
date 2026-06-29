@@ -320,7 +320,33 @@ onMounted(async () => {
         </div>
       </div>
 
-      <el-table ref="tableRef" :data="state.list" v-loading="state.loading" @selection-change="handleSelectionChange">
+      
+      <el-skeleton :loading="state.loading" animated>
+        <template #template>
+          <div class="skeleton-table-wrap">
+            <div class="skeleton-t-row skeleton-t-head">
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+            </div>
+            <div v-for="n in 8" :key="n" class="skeleton-t-row">
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+            </div>
+          </div>
+        </template>
+<el-table ref="tableRef" :data="state.list" @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="52" />
         <el-table-column prop="recordType" label="类型" min-width="100">
           <template #default="{ row }">
@@ -348,6 +374,7 @@ onMounted(async () => {
           </template>
         </el-table-column>
       </el-table>
+    </el-skeleton>
 
       <div class="pager">
         <el-pagination
@@ -454,14 +481,34 @@ onMounted(async () => {
 }
 
 .stat-card span {
-  color: #64748b;
+  color: #8A7E6E;
 }
 
 .stat-card strong {
   display: block;
   margin-top: 10px;
   font-size: 28px;
-  color: #0f172a;
+  background: linear-gradient(
+    90deg,
+    #3D2B06 0%,
+    #5A3E0A 25%,
+    #7A5C1E 50%,
+    #5A3E0A 75%,
+    #3D2B06 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: stat-gold-shimmer 6s ease-in-out infinite;
+}
+
+.stat-grid article:nth-child(2) strong {
+  animation-delay: 0.6s;
+}
+
+.stat-grid article:nth-child(3) strong {
+  animation-delay: 1.2s;
 }
 
 .page {
@@ -514,4 +561,10 @@ onMounted(async () => {
 :deep(.form-dialog .el-dialog__body) {
   overflow: hidden;
 }
+
+@keyframes stat-gold-shimmer {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
 </style>

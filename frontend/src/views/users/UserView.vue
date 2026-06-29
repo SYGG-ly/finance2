@@ -152,7 +152,34 @@ onMounted(async () => {
       </div>
     </div>
 
-    <el-table :data="state.list" v-loading="state.loading">
+    
+
+      <el-skeleton :loading="state.loading" animated>
+        <template #template>
+          <div class="skeleton-table-wrap">
+            <div class="skeleton-t-row skeleton-t-head">
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:18%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+            </div>
+            <div v-for="n in 8" :key="n" class="skeleton-t-row">
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:18%" />
+              <el-skeleton-item variant="text" style="width:14%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+              <el-skeleton-item variant="text" style="width:12%" />
+              <el-skeleton-item variant="text" style="width:10%" />
+            </div>
+          </div>
+        </template>
+<el-table :data="state.list">
       <el-table-column prop="username" label="账号" min-width="140" />
       <el-table-column prop="realName" label="姓名" min-width="120" />
       <el-table-column prop="mobile" label="手机号" min-width="140" />
@@ -171,6 +198,7 @@ onMounted(async () => {
         </template>
       </el-table-column>
     </el-table>
+    </el-skeleton>
 
     <div class="pager">
       <el-pagination
@@ -183,7 +211,7 @@ onMounted(async () => {
       />
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑用户' : '新增用户'" width="540px">
+    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑用户' : '新增用户'" width="540px" top="5vh">
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
         <el-form-item label="账号" prop="username">
           <el-input v-model="form.username" placeholder="请输入账号" />

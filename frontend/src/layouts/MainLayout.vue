@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../store/auth'
 
@@ -25,187 +25,443 @@ function firstVisibleChild(item: { routePath?: string; children?: Array<{ routeP
 </script>
 
 <template>
-  <div class="layout-shell">
+  <div class="app-shell">
+    <!-- Ambient Glows -->
+    <div class="ambient-glow g1"></div>
+    <div class="ambient-glow g2"></div>
+    <div class="ambient-glow g3"></div>
+
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-mark">AI</div>
-        <div>
-          <strong>财务中后台</strong>
-          <p>权限与账务管理</p>
+        <div class="brand-mark">蜀</div>
+        <div class="brand-text">
+          <strong>三星堆 · 财务</strong>
+          <p>古蜀青铜 · 今朝财务</p>
         </div>
       </div>
-      <el-menu
-        :default-active="route.path"
-        class="menu"
-        @select="handleSelect"
-      >
-        <template v-for="item in menus" :key="item.id">
-          <el-sub-menu v-if="item.children?.some((child) => child.visible === 1)" :index="firstVisibleChild(item)">
-            <template #title>
+      <nav class="nav-menu">
+        <el-menu
+          :default-active="route.path"
+          class="menu"
+          @select="handleSelect"
+        >
+          <template v-for="item in menus" :key="item.id">
+            <el-sub-menu v-if="item.children?.some((child) => child.visible === 1)" :index="firstVisibleChild(item)">
+              <template #title>
+                <span>{{ item.menuName }}</span>
+              </template>
+              <el-menu-item
+                v-for="child in item.children.filter((menu) => menu.visible === 1)"
+                :key="child.id"
+                :index="child.routePath || '/dashboard'"
+              >
+                <span>{{ child.menuName }}</span>
+              </el-menu-item>
+            </el-sub-menu>
+            <el-menu-item v-else :index="item.routePath || '/dashboard'">
               <span>{{ item.menuName }}</span>
-            </template>
-            <el-menu-item
-              v-for="child in item.children.filter((menu) => menu.visible === 1)"
-              :key="child.id"
-              :index="child.routePath || '/dashboard'"
-            >
-              <span>{{ child.menuName }}</span>
             </el-menu-item>
-          </el-sub-menu>
-          <el-menu-item v-else :index="item.routePath || '/dashboard'">
-            <span>{{ item.menuName }}</span>
-          </el-menu-item>
-        </template>
-      </el-menu>
+          </template>
+        </el-menu>
+        <div class="menu-indicator" :style="{ top: indicatorTop + 'px' }"></div>
+      </nav>
+      <div class="sidebar-footer">古蜀青铜 · 今朝财务</div>
     </aside>
 
     <section class="main-area">
-      <header class="topbar page-card">
-        <div>
-          <h2>{{ authStore.user?.roleName || '系统用户' }}</h2>
-          <p>欢迎回来，{{ authStore.user?.realName || authStore.user?.username }}</p>
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="topbar-greeting">欢迎回来</span>
+          <h2>{{ authStore.user?.realName || authStore.user?.username }}</h2>
         </div>
-        <el-button type="danger" plain @click="handleLogout">退出登录</el-button>
+        <div class="topbar-right">
+          <!-- Bell Icon (inline SVG) -->
+          <button class="topbar-btn" title="閫氱煡">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+            </svg>
+            <span class="topbar-badge">3</span>
+          </button>
+          <!-- Logout -->
+          <button class="topbar-btn" title="退出登录" @click="handleLogout">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </button>
+          <div class="topbar-avatar">{{ (authStore.user?.realName || authStore.user?.username)?.[0] || 'S' }}</div>
+        </div>
       </header>
-      <main class="content">
-        <router-view />
+     <main class="content">
+        <router-view v-slot="{ Component }">
+          <transition name="route-fade" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
       </main>
     </section>
   </div>
 </template>
 
 <style scoped>
-.layout-shell {
-  display: grid;
-  grid-template-columns: 250px 1fr;
+.app-shell {
+  display: flex;
   min-height: 100vh;
-  gap: 20px;
-  padding: 20px;
+  background: #08080C;
+
+}
+
+.ambient-glow {
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 50%;
+  filter: blur(100px);
+}
+.ambient-glow.g1 {
+  width: 500px; height: 500px;
+  top: -200px; right: -150px;
+  background: radial-gradient(circle, rgba(205,127,50,0.06), transparent 70%);
+}
+.ambient-glow.g2 {
+  width: 400px; height: 400px;
+  bottom: -150px; left: -150px;
+  background: radial-gradient(circle, rgba(42,157,143,0.05), transparent 70%);
+}
+.ambient-glow.g3 {
+  width: 350px; height: 350px;
+  top: 40%; left: 55%;
+  background: radial-gradient(circle, rgba(200,169,110,0.03), transparent 70%);
 }
 
 .sidebar {
   position: sticky;
-  top: 20px;
-  align-self: start;
-  height: calc(100vh - 40px);
+  top: 0;
+  width: 240px;
+  flex-shrink: 0;
+  height: 100vh;
   overflow: hidden;
-  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-  color: #e2e8f0;
-  border-radius: 24px;
-  padding: 18px;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+  background: linear-gradient(180deg, rgba(10,8,6,0.98) 0%, rgba(8,8,12,0.96) 100%);
+  border-right: 1px solid rgba(205,127,50,0.1);
   display: flex;
   flex-direction: column;
+  z-index: 10;
+
+}
+.sidebar::after {
+  content: '';
+  position: absolute;
+  top: 5%;
+  bottom: 5%;
+  right: -1px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(205,127,50,0.2), rgba(42,157,143,0.15), transparent);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 10px 24px;
+  gap: 12px;
+  padding: 20px 20px 18px;
+  border-bottom: 1px solid rgba(205,127,50,0.08);
 }
 
 .brand-mark {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #f97316, #0ea5e9);
-  color: #fff;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #CD7F32, #C8A96E);
+  color: #08080C;
   display: grid;
   place-items: center;
+  font-family: 'Noto Serif SC', serif;
+  font-weight: 900;
+  font-size: 18px;
+  box-shadow: 0 0 12px rgba(205,127,50,0.25);
+  flex-shrink: 0;
+}
+
+.brand-text strong {
+  display: block;
+  font-family: 'Noto Serif SC', serif;
   font-weight: 700;
+  font-size: 15px;
+  color: #D4A574;
+  letter-spacing: 2px;
 }
 
-.brand p {
-  margin: 4px 0 0;
-  color: #94a3b8;
-  font-size: 12px;
+.brand-text p {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: #6A5E4E;
+  letter-spacing: 1px;
 }
 
-.menu {
-  flex: 1 1 auto;
+.nav-menu {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  border-right: none;
-  background: transparent;
+  padding: 10px 0;
 }
 
-.menu::-webkit-scrollbar {
+.nav-menu::-webkit-scrollbar {
   width: 0;
 }
 
-.menu :deep(.el-menu-item) {
-  color: #cbd5e1;
-  border-radius: 12px;
-  margin-bottom: 8px;
+
+.menu-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: 18px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, #CD7F32, #C8A96E);
+  transition: top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  z-index: 1;
 }
 
+.menu {
+  border-right: none;
+  background: transparent;
+  position: relative;
+}
+
+.menu :deep(.el-menu-item) {
+  color: #A89880;
+  border-radius: 6px;
+  margin: 2px 10px;
+
+  height: 42px;
+  line-height: 42px;
+  font-size: 15px;
+  transition: all 0.2s;
+}
+
+.menu :deep(.el-menu-item:hover) {
+  color: #D4A574;
+  background: rgba(205,127,50,0.06);
+}
+
+.menu :deep(.el-menu-item.is-active) {
+  color: #D4A574;
+  font-weight: 500;
+  background: linear-gradient(90deg, rgba(205,127,50,0.12), rgba(205,127,50,0.03));
+
+}
+
+
+
 .menu :deep(.el-sub-menu) {
-  border-radius: 12px;
-  margin-bottom: 8px;
+  border-radius: 6px;
+  margin: 2px 10px;
 }
 
 .menu :deep(.el-sub-menu__title) {
-  color: #cbd5e1;
-  border-radius: 12px;
+  color: #A89880;
+  border-radius: 6px;
+
+  height: 42px;
+  line-height: 42px;
+  font-size: 15px;
+  transition: all 0.2s;
 }
 
-.menu :deep(.el-sub-menu__title:hover),
-.menu :deep(.el-menu-item:hover) {
-  color: #fff;
-  background: rgba(148, 163, 184, 0.14);
+.menu :deep(.el-sub-menu__title:hover) {
+  color: #D4A574;
+  background: rgba(205,127,50,0.06);
+}
+
+.menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+  color: #D4A574;
+  font-weight: 500;
 }
 
 .menu :deep(.el-sub-menu .el-menu) {
   background: transparent;
+  position: relative;
 }
 
 .menu :deep(.el-sub-menu .el-menu-item) {
   min-width: 0;
-  height: 46px;
-  margin: 4px 0 8px 14px;
-  padding-left: 22px !important;
-  color: #cbd5e1;
+  height: 40px;
+  line-height: 40px;
+  margin: 1px 10px 1px 24px;
+  padding-left: 18px !important;
+  color: #A89880;
   background: transparent;
-  border-radius: 12px;
+  position: relative;
+  border-radius: 6px;
+  font-size: 14px;
 }
 
-.menu :deep(.el-menu-item.is-active) {
-  color: #fff;
-  background: rgba(14, 165, 233, 0.22);
+.menu :deep(.el-sub-menu .el-menu-item.is-active) {
+  color: #D4A574;
+  background: rgba(205,127,50,0.08);
 }
 
-.menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
-  color: #fff;
+
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid rgba(205,127,50,0.06);
+  font-size: 11px;
+  color: #5A4E3E;
+  text-align: center;
+  font-family: 'Noto Serif SC', serif;
+  letter-spacing: 2px;
 }
 
 .main-area {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  min-height: calc(100vh - 40px);
+ min-width: 0;
+
+  background: #08080C;
+
+  z-index: 1;
 }
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 22px 28px;
+  padding: 14px 28px;
+  height: 62px;
+  background: linear-gradient(180deg, rgba(10,8,6,0.96), rgba(8,8,12,0.92));
+  border-bottom: 1px solid rgba(205,127,50,0.08);
+
+  z-index: 5;
+  flex-shrink: 0;
+}
+
+.topbar::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(205,127,50,0.2), rgba(42,157,143,0.15), transparent);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.topbar-greeting {
+  font-size: 12px;
+  color: #6A5E4E;
 }
 
 .topbar h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #D4A574;
+  font-family: 'Noto Serif SC', serif;
 }
 
-.topbar p {
-  margin: 6px 0 0;
-  color: #64748b;
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(205,127,50,0.1);
+  background: rgba(205,127,50,0.04);
+  color: #8A7E6E;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+
+}
+
+.topbar-btn:hover {
+  border-color: rgba(205,127,50,0.25);
+  background: rgba(205,127,50,0.08);
+  color: #D4A574;
+}
+
+.topbar-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 15px;
+  height: 15px;
+  background: #C0392B;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 600;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topbar-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(205,127,50,0.25);
+  background: linear-gradient(135deg, #CD7F32, #8B6914);
+  color: #08080C;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: 'Noto Serif SC', serif;
 }
 
 .content {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  padding: 20px 28px 28px;
+  background: #08080C;
+  z-index: 1;
+}
+
+.content::-webkit-scrollbar {
+  width: 4px;
+}
+.content::-webkit-scrollbar-track {
+  background: transparent;
+  position: relative;
+}
+.content::-webkit-scrollbar-thumb {
+  background: rgba(205,127,50,0.2);
+  border-radius: 2px;
+}
+.content::-webkit-scrollbar-thumb:hover {
+ background: rgba(205,127,50,0.35);
+}
+/* route transition */
+.route-fade-leave-active,
+.route-fade-enter-active {
+  transition: opacity 0.35s ease-out, transform 0.35s ease-out;
+}
+.route-fade-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.route-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 </style>
+
+

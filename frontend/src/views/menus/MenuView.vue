@@ -220,15 +220,15 @@ onMounted(loadData)
 
 .page-header p {
   margin: 0;
-  color: #64748b;
+  color: #8A7E6E;
 }
 
 .form-panel {
   margin-bottom: 20px;
   padding: 22px 24px;
-  border-radius: 18px;
-  border: 1px solid rgba(14, 165, 233, 0.18);
-  background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(255, 255, 255, 0.98));
+  border-radius: 14px;
+  border: 1px solid rgba(205,127,50,0.12);
+  background: linear-gradient(135deg, rgba(20,16,12,0.75), rgba(14,12,10,0.8));
 }
 
 .form-panel__head {
@@ -240,13 +240,13 @@ onMounted(loadData)
 
 .form-panel__head h3 {
   margin: 0 0 6px;
-  font-size: 20px;
-  color: #0f172a;
+  font-size: 18px;
+  color: #E8E0D0;
 }
 
 .form-panel__head p {
   margin: 0;
-  color: #64748b;
+  color: #8A7E6E;
 }
 
 .menu-form {
