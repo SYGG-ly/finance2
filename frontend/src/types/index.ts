@@ -130,6 +130,14 @@ export interface OperationLogItem {
   operationTime: string
 }
 
+
+
+export interface UserOption {
+    id: number
+    username: string
+    realName: string
+}
+
 export interface BankCardItem {
   id: number
   cardName: string

@@ -8,6 +8,9 @@ import com.intern.finance.dto.UserQueryRequest;
 import com.intern.finance.dto.UserSaveRequest;
 import com.intern.finance.entity.SysRole;
 import com.intern.finance.entity.SysUser;
+import com.intern.finance.vo.UserOptionVO;
+import java.util.List;
+import java.util.stream.Collectors;
 import com.intern.finance.mapper.SysRoleMapper;
 import com.intern.finance.mapper.SysUserMapper;
 import com.intern.finance.vo.UserVO;
@@ -164,4 +167,16 @@ public class UserService {
             .forEach(role -> roleNames.put(role.getId(), role.getRoleName()));
         return roleNames;
     }
+
+
+    public List<UserOptionVO> listOptions() {
+        return userMapper.selectList(
+            new LambdaQueryWrapper<SysUser>()
+                .select(SysUser::getId, SysUser::getUsername, SysUser::getRealName)
+                .eq(SysUser::getDeleted, 0)
+                .orderByAsc(SysUser::getId)
+        ).stream().map(u -> new UserOptionVO(u.getId(), u.getUsername(), u.getRealName()))
+         .collect(Collectors.toList());
+    }
+
 }

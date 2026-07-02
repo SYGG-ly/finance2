@@ -17,7 +17,13 @@ import type {
   RoleItem,
   StatisticsData,
   UserItem,
+  UserOption,
 } from '../types'
+
+
+export function getUserOptions() {
+    return request.get<any, UserOption[]>('/users/options')
+}
 
 export function getUserPage(params: Record<string, unknown>) {
   return request.get<any, PageResponse<UserItem>>('/users', { params })

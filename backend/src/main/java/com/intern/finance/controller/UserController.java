@@ -7,6 +7,7 @@ import com.intern.finance.dto.UserSaveRequest;
 import com.intern.finance.service.OperationLogService;
 import com.intern.finance.service.PermissionService;
 import com.intern.finance.service.UserService;
+import com.intern.finance.vo.UserOptionVO;
 import com.intern.finance.vo.UserVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -28,6 +30,11 @@ public class UserController {
     private final UserService userService;
     private final PermissionService permissionService;
     private final OperationLogService operationLogService;
+
+    @GetMapping("/options")
+    public ApiResponse<List<UserOptionVO>> options() {
+        return ApiResponse.success(userService.listOptions());
+    }
 
     @GetMapping
     public ApiResponse<PageResponse<UserVO>> page(UserQueryRequest request) {

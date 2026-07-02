@@ -6,18 +6,18 @@ import {
   getBankCardBalanceTrend,
   getBankCardExpenseRank,
   getBankCardPage,
-  setDefaultBankCard,
   unbindBankCard,
   updateBankCard,
+  getUserOptions,
 } from '../../api/system'
 import { useAuthStore } from '../../store/auth'
-import type { BankCardBalanceTrendItem, BankCardExpenseRankItem, BankCardItem } from '../../types'
+import type { BankCardBalanceTrendItem, BankCardExpenseRankItem, BankCardItem, UserOption } from '../../types'
 
 const authStore = useAuthStore()
 const canCreate = computed(() => authStore.hasPermission('bank-card:create'))
 const canEdit = computed(() => authStore.hasPermission('bank-card:edit'))
 const canUnbind = computed(() => authStore.hasPermission('bank-card:unbind'))
-const canDefault = computed(() => authStore.hasPermission('bank-card:default'))
+const userOptions = ref<UserOption[]>([])
 
 const formRef = ref<FormInstance>()
 const dialogVisible = ref(false)
@@ -54,7 +54,7 @@ const rules = {
   cardName: [{ required: true, message: '请输入银行卡名称', trigger: 'blur' }],
   bankName: [{ required: true, message: '请输入开户银行', trigger: 'blur' }],
   cardNo: [{ required: true, message: '请输入银行卡号', trigger: 'blur' }],
-  holderName: [{ required: true, message: '请输入持卡人', trigger: 'blur' }],
+  bindUserId: [{ required: true, message: '请选择持卡用户', trigger: 'change' }],
   accountType: [{ required: true, message: '请选择账户类型', trigger: 'change' }],
   initialBalance: [{ required: true, message: '请输入初始余额', trigger: 'blur' }],
 }
@@ -97,6 +97,27 @@ function resetForm() {
   form.remark = ''
 }
 
+function getUserDisplayName(user?: UserOption) {
+  if (!user) {
+    return ''
+  }
+  return user.realName || user.username
+}
+
+function getUserOptionLabel(user: UserOption) {
+  const displayName = getUserDisplayName(user)
+  return displayName === user.username ? displayName : `${displayName}（${user.username}）`
+}
+
+function syncHolderNameByUserId(userId?: number) {
+  const selectedUser = userOptions.value.find((user) => user.id === userId)
+  form.holderName = getUserDisplayName(selectedUser)
+}
+
+function handleBindUserChange(userId?: number) {
+  syncHolderNameByUserId(userId)
+}
+
 function openCreate() {
   editingId.value = null
   resetForm()
@@ -115,6 +136,9 @@ function openEdit(row: BankCardItem) {
   form.isDefault = row.isDefault
   form.status = row.status
   form.remark = row.remark || ''
+  if (form.bindUserId) {
+    syncHolderNameByUserId(form.bindUserId)
+  }
   dialogVisible.value = true
 }
 
@@ -135,6 +159,7 @@ async function submit() {
     if (!valid) {
       return
     }
+    syncHolderNameByUserId(form.bindUserId)
     if (editingId.value) {
       await updateBankCard(editingId.value, form)
       ElMessage.success('银行卡修改成功')
@@ -151,12 +176,6 @@ async function handleUnbind(row: BankCardItem) {
   await ElMessageBox.confirm('解绑银行卡后不可恢复，确认继续吗？', '解绑确认', { type: 'warning' })
   await unbindBankCard(row.id)
   ElMessage.success('银行卡已解绑')
-  await loadData()
-}
-
-async function handleDefault(row: BankCardItem) {
-  await setDefaultBankCard(row.id)
-  ElMessage.success('默认银行卡设置成功')
   await loadData()
 }
 
@@ -180,6 +199,7 @@ function resetFilters() {
 }
 
 onMounted(async () => {
+  userOptions.value = await getUserOptions()
   await Promise.all([loadData(), loadRank()])
 })
 </script>
@@ -240,7 +260,6 @@ onMounted(async () => {
       <el-table-column prop="cardName" label="银行卡名称" min-width="140" />
       <el-table-column prop="bankName" label="开户银行" min-width="140" />
       <el-table-column prop="cardNoMasked" label="脱敏卡号" min-width="170" />
-      <el-table-column prop="holderName" label="持卡人" min-width="110" />
       <el-table-column label="绑定用户" min-width="140">
         <template #default="{ row }">{{ row.bindRealName || row.bindUsername || '-' }}</template>
       </el-table-column>
@@ -273,7 +292,6 @@ onMounted(async () => {
         <template #default="{ row }">
           <el-button v-if="canEdit" link type="primary" @click="openEdit(row)">编辑</el-button>
           <el-button link @click="loadTrend(row.id)">趋势</el-button>
-          <el-button v-if="canDefault && row.isDefault !== 1 && row.status === 1" link @click="handleDefault(row)">设默认</el-button>
           <el-button v-if="canUnbind" link type="danger" @click="handleUnbind(row)">解绑</el-button>
         </template>
       </el-table-column>
@@ -291,9 +309,9 @@ onMounted(async () => {
           <el-table-column prop="expense" label="支出">
             <template #default="{ row }">¥ {{ row.expense }}</template>
           </el-table-column>
-          <el-table-column prop="balance" label="余额">
+          <!-- <el-table-column prop="balance" label="余额">
             <template #default="{ row }">¥ {{ row.balance }}</template>
-          </el-table-column>
+          </el-table-column> -->
         </el-table>
       </section>
 
@@ -334,11 +352,22 @@ onMounted(async () => {
           <el-form-item label="银行卡号" prop="cardNo">
             <el-input v-model="form.cardNo" placeholder="保存后仅展示脱敏卡号；编辑时请重新输入完整卡号" />
           </el-form-item>
-          <el-form-item label="持卡人" prop="holderName">
-            <el-input v-model="form.holderName" />
-          </el-form-item>
-          <el-form-item label="绑定用户ID">
-            <el-input-number v-model="form.bindUserId" :min="1" :step="1" style="width: 100%" placeholder="系统中不存在则不绑定" />
+          <el-form-item label="持卡用户" prop="bindUserId">
+            <el-select
+              v-model="form.bindUserId"
+              clearable
+              filterable
+              placeholder="请选择用户姓名"
+              style="width: 100%"
+              @change="handleBindUserChange"
+            >
+              <el-option
+                v-for="user in userOptions"
+                :key="user.id"
+                :label="getUserOptionLabel(user)"
+                :value="user.id"
+              />
+            </el-select>
           </el-form-item>
           <el-form-item label="初始余额" prop="initialBalance">
             <el-input-number v-model="form.initialBalance" :min="0" :precision="2" :step="100" style="width: 100%" />

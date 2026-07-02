@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, nextTick } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../store/auth'
 
@@ -8,6 +8,8 @@ const router = useRouter()
 const authStore = useAuthStore()
 
 const menus = computed(() => authStore.menus.filter((item) => item.visible === 1))
+const navMenuRef = ref<HTMLElement>()
+const indicatorTop = ref(0)
 
 function handleSelect(path: string) {
   router.push(path)
@@ -22,6 +24,23 @@ function firstVisibleChild(item: { routePath?: string; children?: Array<{ routeP
   const child = item.children?.find((menu) => menu.visible === 1 && menu.routePath)
   return child?.routePath || item.routePath || '/dashboard'
 }
+
+async function updateIndicatorTop() {
+  await nextTick()
+  const container = navMenuRef.value
+  const activeItem = container?.querySelector<HTMLElement>('.el-menu-item.is-active')
+  if (!container || !activeItem) {
+    indicatorTop.value = 0
+    return
+  }
+
+  const containerRect = container.getBoundingClientRect()
+  const activeRect = activeItem.getBoundingClientRect()
+  indicatorTop.value = activeRect.top - containerRect.top + container.scrollTop + activeRect.height / 2 - 9
+}
+
+watch([() => route.path, menus], updateIndicatorTop, { flush: 'post' })
+onMounted(updateIndicatorTop)
 </script>
 
 <template>
@@ -33,13 +52,13 @@ function firstVisibleChild(item: { routePath?: string; children?: Array<{ routeP
 
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-mark">蜀</div>
+        <div class="brand-mark">卢</div>
         <div class="brand-text">
-          <strong>三星堆 · 财务</strong>
+          <strong>财务权限系统</strong>
           <p>古蜀青铜 · 今朝财务</p>
         </div>
       </div>
-      <nav class="nav-menu">
+      <nav ref="navMenuRef" class="nav-menu">
         <el-menu
           :default-active="route.path"
           class="menu"
@@ -76,12 +95,12 @@ function firstVisibleChild(item: { routePath?: string; children?: Array<{ routeP
         </div>
         <div class="topbar-right">
           <!-- Bell Icon (inline SVG) -->
-          <button class="topbar-btn" title="閫氱煡">
+          <button class="topbar-btn" title="666">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
               <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
             </svg>
-            <span class="topbar-badge">3</span>
+            <!-- <span class="topbar-badge">3</span> -->
           </button>
           <!-- Logout -->
           <button class="topbar-btn" title="退出登录" @click="handleLogout">
@@ -91,7 +110,7 @@ function firstVisibleChild(item: { routePath?: string; children?: Array<{ routeP
               <line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
           </button>
-          <div class="topbar-avatar">{{ (authStore.user?.realName || authStore.user?.username)?.[0] || 'S' }}</div>
+          <!-- <div class="topbar-avatar">{{ (authStore.user?.realName || authStore.user?.username)?.[0] || 'S' }}</div> -->
         </div>
       </header>
      <main class="content">
@@ -200,6 +219,7 @@ function firstVisibleChild(item: { routePath?: string; children?: Array<{ routeP
 }
 
 .nav-menu {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
