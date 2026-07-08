@@ -27,4 +27,6 @@ public class RecordSaveRequest {
     private LocalDateTime businessDate;
 
     private String remark;
+
+    private Long bankCardId;
 }

@@ -76,6 +76,10 @@ export interface RecordItem {
   creatorId: number
   creatorName: string
   createdAt: string
+   bankCardId?: number
+   bankName?: string
+   cardName?: string
+   cardNumber?: string
 }
 
 export interface RecordQueryParams {
@@ -86,6 +90,7 @@ export interface RecordQueryParams {
   keyword?: string
   startDate?: string
   endDate?: string
+   bankCardId?: number
 }
 
 export interface StatisticsData {

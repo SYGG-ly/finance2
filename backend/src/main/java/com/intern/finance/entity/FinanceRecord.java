@@ -17,6 +17,7 @@ public class FinanceRecord {
     private String recordType;
     private Long categoryId;
     private BigDecimal amount;
+    private Long bankCardId;
     private LocalDateTime businessDate;
     private String remark;
     private Long creatorId;

@@ -9,6 +9,8 @@ import com.intern.finance.dto.RecordSaveRequest;
 import com.intern.finance.entity.FinanceCategory;
 import com.intern.finance.entity.FinanceRecord;
 import com.intern.finance.mapper.FinanceCategoryMapper;
+import com.intern.finance.entity.FinanceBankCard;
+import com.intern.finance.mapper.FinanceBankCardMapper;
 import com.intern.finance.mapper.FinanceRecordMapper;
 import com.intern.finance.security.AuthUser;
 import com.intern.finance.security.CurrentUserHolder;
@@ -30,6 +32,7 @@ public class RecordService {
 
     private final FinanceRecordMapper recordMapper;
     private final FinanceCategoryMapper categoryMapper;
+    private final FinanceBankCardMapper bankCardMapper;
     private final OperationLogService operationLogService;
 
     public PageResponse<FinanceRecordVO> page(RecordQueryRequest request) {
@@ -37,6 +40,7 @@ public class RecordService {
         Page<FinanceRecord> page = new Page<>(request.getPageNum(), request.getPageSize());
         Page<FinanceRecord> result = recordMapper.selectPage(page, buildWrapper(request, true));
         Map<Long, String> categoryNames = getCategoryNameMap();
+        Map<Long, FinanceBankCard> bankCardMap = getBankCardMap();
         List<FinanceRecordVO> records = result.getRecords().stream().map(record -> {
             FinanceRecordVO vo = new FinanceRecordVO();
             vo.setId(record.getId());
@@ -49,6 +53,7 @@ public class RecordService {
             vo.setCreatorId(record.getCreatorId());
             vo.setCreatorName(record.getCreatorName());
             vo.setCreatedAt(record.getCreatedAt());
+            fillBankCardInfo(vo, record, bankCardMap);
             return vo;
         }).toList();
         Page<FinanceRecordVO> voPage = new Page<>(result.getCurrent(), result.getSize(), result.getTotal());
@@ -60,6 +65,7 @@ public class RecordService {
         FinanceRecord record = requireRecord(id);
         assertRecordPermission(record);
         Map<Long, String> categoryNames = getCategoryNameMap();
+        Map<Long, FinanceBankCard> bankCardMap = getBankCardMap();
         FinanceRecordVO vo = new FinanceRecordVO();
         vo.setId(record.getId());
         vo.setRecordType(record.getRecordType());
@@ -71,12 +77,14 @@ public class RecordService {
         vo.setCreatorId(record.getCreatorId());
         vo.setCreatorName(record.getCreatorName());
         vo.setCreatedAt(record.getCreatedAt());
+        fillBankCardInfo(vo, record, bankCardMap);
         return vo;
     }
 
     public FinanceRecordVO create(RecordSaveRequest request) {
         FinanceCategory category = requireCategory(request.getCategoryId());
         validateRecordType(request.getRecordType(), category.getCategoryType());
+        validateBankCard(request.getBankCardId());
         AuthUser currentUser = CurrentUserHolder.get();
         FinanceRecord record = new FinanceRecord();
         record.setRecordType(request.getRecordType());
@@ -84,6 +92,7 @@ public class RecordService {
         record.setAmount(request.getAmount());
         record.setBusinessDate(request.getBusinessDate());
         record.setRemark(request.getRemark());
+        record.setBankCardId(request.getBankCardId());
         record.setCreatorId(currentUser.getUserId());
         record.setCreatorName(currentUser.getUsername());
         record.setDeleted(0);
@@ -99,11 +108,13 @@ public class RecordService {
         assertRecordPermission(record);
         FinanceCategory category = requireCategory(request.getCategoryId());
         validateRecordType(request.getRecordType(), category.getCategoryType());
+        validateBankCard(request.getBankCardId());
         record.setRecordType(request.getRecordType());
         record.setCategoryId(request.getCategoryId());
         record.setAmount(request.getAmount());
         record.setBusinessDate(request.getBusinessDate());
         record.setRemark(request.getRemark());
+        record.setBankCardId(request.getBankCardId());
         record.setUpdatedAt(LocalDateTime.now());
         recordMapper.updateById(record);
         operationLogService.log("收支记录", "编辑", "/api/finance/records/" + id, "PUT", String.valueOf(request), 1);
@@ -149,6 +160,7 @@ public class RecordService {
         }
         if (request.getCategoryId() != null) {
             wrapper.eq(FinanceRecord::getCategoryId, request.getCategoryId());
+            wrapper.eq(FinanceRecord::getBankCardId, request.getBankCardId());
         }
         if (request.getKeyword() != null && !request.getKeyword().isBlank()) {
             wrapper.like(FinanceRecord::getRemark, request.getKeyword());
@@ -207,6 +219,44 @@ public class RecordService {
         if (!Objects.equals(recordType, categoryType)) {
             throw new BusinessException("收支类型与分类类型不一致");
         }
+    }
+
+
+    private void validateBankCard(Long bankCardId) {
+        if (bankCardId == null) {
+            return;
+        }
+        FinanceBankCard card = bankCardMapper.selectById(bankCardId);
+        if (card == null || !Objects.equals(card.getDeleted(), 0)) {
+            throw new BusinessException("??????");
+        }
+        if (!Objects.equals(card.getStatus(), 1)) {
+            throw new BusinessException("??????");
+        }
+    }
+
+    private Map<Long, FinanceBankCard> getBankCardMap() {
+        List<FinanceBankCard> cards = bankCardMapper.selectList(
+            new LambdaQueryWrapper<FinanceBankCard>().eq(FinanceBankCard::getDeleted, 0));
+        Map<Long, FinanceBankCard> map = new HashMap<>();
+        for (FinanceBankCard card : cards) {
+            map.put(card.getId(), card);
+        }
+        return map;
+    }
+
+    private void fillBankCardInfo(FinanceRecordVO vo, FinanceRecord record, Map<Long, FinanceBankCard> bankCardMap) {
+        if (record.getBankCardId() == null) {
+            return;
+        }
+        FinanceBankCard card = bankCardMap.get(record.getBankCardId());
+        if (card == null) {
+            return;
+        }
+        vo.setBankCardId(record.getBankCardId());
+        vo.setBankName(card.getBankName());
+        vo.setCardName(card.getCardName());
+        vo.setCardNumber(card.getCardNumber());
     }
 
     private Map<Long, String> getCategoryNameMap() {

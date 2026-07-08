@@ -1,6 +1,6 @@
-<script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
+﻿<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from "vue"
+import { ElMessage, ElMessageBox, type FormInstance } from "element-plus"
 import {
   batchDeleteRecords,
   createRecord,
@@ -11,19 +11,22 @@ import {
   getRecordPage,
   getRecordStatistics,
   updateRecord,
-} from '../../api/system'
-import { useAuthStore } from '../../store/auth'
-import type { CategoryItem, RecordItem, RecordQueryParams } from '../../types'
+} from "../../api/system"
+import { getEnabledBankCardOptions } from "../../api/bank-card"
+import { useAuthStore } from "../../store/auth"
+import type { CategoryItem, RecordItem, RecordQueryParams } from "../../types"
+import type { BankCardItem } from "../../types/bank-card"
 
 const authStore = useAuthStore()
-const canCreate = computed(() => authStore.hasPermission('record:create'))
-const canEdit = computed(() => authStore.hasPermission('record:edit'))
-const canDelete = computed(() => authStore.hasPermission('record:delete'))
-const canExport = computed(() => authStore.hasPermission('record:export'))
+const canCreate = computed(() => authStore.hasPermission("record:create"))
+const canEdit = computed(() => authStore.hasPermission("record:edit"))
+const canDelete = computed(() => authStore.hasPermission("record:delete"))
+const canExport = computed(() => authStore.hasPermission("record:export"))
 
 const formRef = ref<FormInstance>()
 const tableRef = ref()
 const categories = ref<CategoryItem[]>([])
+const bankCards = ref<BankCardItem[]>([])
 const dialogVisible = ref(false)
 const detailVisible = ref(false)
 const editingId = ref<number | null>(null)
@@ -36,11 +39,12 @@ const state = reactive({
   total: 0,
   pageNum: 1,
   pageSize: 10,
-  recordType: '',
+  recordType: "",
   categoryId: undefined as number | undefined,
-  keyword: '',
+  bankCardId: undefined as number | undefined,
+  keyword: "",
   dateRange: [] as string[],
-  quickRange: '',
+  quickRange: "",
   stats: {
     totalIncome: 0,
     totalExpense: 0,
@@ -49,22 +53,23 @@ const state = reactive({
 })
 
 const form = reactive({
-  recordType: 'INCOME',
+  recordType: "INCOME",
   categoryId: undefined as number | undefined,
+  bankCardId: undefined as number | undefined,
   amount: undefined as number | undefined,
-  businessDate: '' as string | Date,
-  remark: '',
+  businessDate: "" as string | Date,
+  remark: "",
 })
 
 const rules = {
-  recordType: [{ required: true, message: '请选择收支类型', trigger: 'change' }],
-  categoryId: [{ required: true, message: '请选择所属分类', trigger: 'change' }],
-  amount: [{ required: true, message: '请输入金额', trigger: 'blur' }],
-  businessDate: [{ required: true, message: '请选择收支日期', trigger: 'change' }],
+  recordType: [{ required: true, message: "请选择收支类型", trigger: "change" }],
+  categoryId: [{ required: true, message: "请选择所属分类", trigger: "change" }],
+  amount: [{ required: true, message: "请输入金额", trigger: "blur" }],
+  businessDate: [{ required: true, message: "请选择收支日期", trigger: "change" }],
 }
 
 function pad(num: number) {
-  return String(num).padStart(2, '0')
+  return String(num).padStart(2, "0")
 }
 
 function normalizeDateTime(value: string | Date) {
@@ -72,9 +77,9 @@ function normalizeDateTime(value: string | Date) {
     return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} ${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`
   }
   if (!value) {
-    return ''
+    return ""
   }
-  return value.replace('T', ' ').slice(0, 19)
+  return value.replace("T", " ").slice(0, 19)
 }
 
 function buildQueryParams(): RecordQueryParams {
@@ -83,6 +88,7 @@ function buildQueryParams(): RecordQueryParams {
     pageSize: state.pageSize,
     recordType: state.recordType || undefined,
     categoryId: state.categoryId,
+    bankCardId: state.bankCardId,
     keyword: state.keyword || undefined,
     startDate: state.dateRange[0] || undefined,
     endDate: state.dateRange[1] || undefined,
@@ -91,6 +97,7 @@ function buildQueryParams(): RecordQueryParams {
 
 async function loadBaseOptions() {
   categories.value = await getCategoryOptions({ status: 1 })
+  bankCards.value = await getEnabledBankCardOptions()
 }
 
 async function loadData() {
@@ -119,11 +126,12 @@ function filterCategories() {
 
 function openCreate() {
   editingId.value = null
-  form.recordType = 'INCOME'
+  form.recordType = "INCOME"
   form.categoryId = undefined
+  form.bankCardId = undefined
   form.amount = undefined
-  form.businessDate = ''
-  form.remark = ''
+  form.businessDate = ""
+  form.remark = ""
   dialogVisible.value = true
 }
 
@@ -136,9 +144,10 @@ function openEdit(row: RecordItem) {
   editingId.value = row.id
   form.recordType = row.recordType
   form.categoryId = row.categoryId
+  form.bankCardId = row.bankCardId
   form.amount = row.amount
   form.businessDate = normalizeDateTime(row.businessDate)
-  form.remark = row.remark || ''
+  form.remark = row.remark || ""
   dialogVisible.value = true
 }
 
@@ -151,13 +160,13 @@ function applyQuickRange(type: string) {
   const end = new Date(now)
   end.setHours(23, 59, 59, 0)
   const start = new Date(now)
-  if (type === 'today') {
+  if (type === "today") {
     start.setHours(0, 0, 0, 0)
-  } else if (type === 'week') {
+  } else if (type === "week") {
     const day = start.getDay() || 7
     start.setDate(start.getDate() - day + 1)
     start.setHours(0, 0, 0, 0)
-  } else if (type === 'month') {
+  } else if (type === "month") {
     start.setDate(1)
     start.setHours(0, 0, 0, 0)
   }
@@ -168,11 +177,12 @@ function applyQuickRange(type: string) {
 }
 
 function resetFilters() {
-  state.recordType = ''
+  state.recordType = ""
   state.categoryId = undefined
-  state.keyword = ''
+  state.bankCardId = undefined
+  state.keyword = ""
   state.dateRange = []
-  state.quickRange = ''
+  state.quickRange = ""
   state.pageNum = 1
   loadData()
 }
@@ -191,10 +201,10 @@ async function submit() {
     }
     if (editingId.value) {
       await updateRecord(editingId.value, payload)
-      ElMessage.success('记录修改成功')
+      ElMessage.success("记录修改成功")
     } else {
       await createRecord(payload)
-      ElMessage.success('记录创建成功')
+      ElMessage.success("记录创建成功")
     }
     dialogVisible.value = false
     await loadData()
@@ -202,22 +212,22 @@ async function submit() {
 }
 
 async function handleDelete(row: RecordItem) {
-  await ElMessageBox.confirm('确认删除这条收支记录吗？', '删除确认', { type: 'warning' })
+  await ElMessageBox.confirm("确认删除这条收支记录吗？", "删除确认", { type: "warning" })
   await deleteRecord(row.id)
-  ElMessage.success('记录删除成功')
+  ElMessage.success("记录删除成功")
   await loadData()
 }
 
 async function handleBatchDelete() {
   if (!selectedIds.value.length) {
-    ElMessage.warning('请先选择要删除的记录')
+    ElMessage.warning("请先选择要删除的记录")
     return
   }
-  await ElMessageBox.confirm(`确认删除选中的 ${selectedIds.value.length} 条记录吗？`, '批量删除确认', { type: 'warning' })
+  await ElMessageBox.confirm(`确认删除选中的 ${selectedIds.value.length} 条记录吗？`, "批量删除确认", { type: "warning" })
   await batchDeleteRecords(selectedIds.value)
   selectedIds.value = []
   tableRef.value?.clearSelection?.()
-  ElMessage.success('批量删除成功')
+  ElMessage.success("批量删除成功")
   await loadData()
 }
 
@@ -227,14 +237,14 @@ async function handleExport() {
     ids: selectedIds.value.length ? selectedIds.value : undefined,
   })
   const url = window.URL.createObjectURL(blob)
-  const link = document.createElement('a')
+  const link = document.createElement("a")
   link.href = url
-  link.download = '收支记录导出.xlsx'
+  link.download = "收支记录导出.xlsx"
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
   window.URL.revokeObjectURL(url)
-  ElMessage.success('导出成功')
+  ElMessage.success("导出成功")
 }
 
 onMounted(async () => {
@@ -264,7 +274,7 @@ onMounted(async () => {
       <div class="page-header">
         <div>
           <h2>收支记录管理</h2>
-          <p>支持按类型、分类、时间范围和备注关键词筛选，并提供详情、批量删除和导出。</p>
+          <p>支持按类型、分类、银行卡、时间范围和备注关键词筛选，并提供详情、批量删除和导出。</p>
         </div>
         <div class="filters">
           <el-select v-model="state.recordType" placeholder="收支类型" clearable style="width: 140px">
@@ -276,6 +286,14 @@ onMounted(async () => {
               v-for="item in filterCategories()"
               :key="item.id"
               :label="item.categoryName"
+              :value="item.id"
+            />
+          </el-select>
+          <el-select v-model="state.bankCardId" placeholder="银行卡" clearable style="width: 160px">
+            <el-option
+              v-for="item in bankCards"
+              :key="item.id"
+              :label="`${item.bankName} - ${item.cardName}`"
               :value="item.id"
             />
           </el-select>
@@ -311,6 +329,12 @@ onMounted(async () => {
         <el-table-column prop="categoryName" label="分类" min-width="120" />
         <el-table-column prop="amount" label="金额" min-width="120" />
         <el-table-column prop="businessDate" label="收支日期" min-width="180" />
+        <el-table-column label="银行卡" min-width="160">
+          <template #default="{ row }">
+            <template v-if="row.cardName">{{ row.bankName }} - {{ row.cardName }}</template>
+            <span v-else class="no-value">-</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="remark" label="备注" min-width="180" />
         <el-table-column prop="creatorName" label="创建人" min-width="120" />
         <el-table-column label="操作" min-width="190" fixed="right">
@@ -359,6 +383,17 @@ onMounted(async () => {
               />
             </el-select>
           </el-form-item>
+          <el-form-item label="关联银行卡">
+            <el-select v-model="form.bankCardId" placeholder="可选" clearable style="width: 100%">
+              <el-option
+                v-for="item in bankCards"
+                :key="item.id"
+                :label="`${item.bankName} - ${item.cardName} (${item.cardNumber})`"
+                :value="item.id"
+              />
+            </el-select>
+            <div class="form-hint">可选，选择启用状态的银行卡</div>
+          </el-form-item>
           <el-form-item label="金额" prop="amount">
             <el-input-number v-model="form.amount" :min="0.01" :precision="2" :step="1" style="width: 100%" />
           </el-form-item>
@@ -387,6 +422,7 @@ onMounted(async () => {
         <el-descriptions-item label="收支类型">{{ detail.recordType === 'INCOME' ? '收入' : '支出' }}</el-descriptions-item>
         <el-descriptions-item label="分类">{{ detail.categoryName }}</el-descriptions-item>
         <el-descriptions-item label="金额">{{ detail.amount }}</el-descriptions-item>
+        <el-descriptions-item label="关联银行卡">{{ detail.cardName ? `${detail.bankName} - ${detail.cardName}` : '无' }}</el-descriptions-item>
         <el-descriptions-item label="收支日期">{{ detail.businessDate }}</el-descriptions-item>
         <el-descriptions-item label="备注">{{ detail.remark || '-' }}</el-descriptions-item>
         <el-descriptions-item label="创建人">{{ detail.creatorName }}</el-descriptions-item>
@@ -463,6 +499,16 @@ onMounted(async () => {
   max-height: 62vh;
   overflow-y: auto;
   padding-right: 8px;
+}
+
+.form-hint {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.no-value {
+  color: #94a3b8;
 }
 
 :deep(.form-dialog .el-dialog) {

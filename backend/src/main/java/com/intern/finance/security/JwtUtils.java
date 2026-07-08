@@ -22,6 +22,7 @@ public class JwtUtils {
         @Value("${app.jwt.expire-seconds}") long expireSeconds
     ) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        //this.key = Keys.hmacSha512KeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expireSeconds = expireSeconds;
     }
 

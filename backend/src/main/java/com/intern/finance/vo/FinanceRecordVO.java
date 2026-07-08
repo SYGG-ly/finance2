@@ -18,4 +18,9 @@ public class FinanceRecordVO {
     private Long creatorId;
     private String creatorName;
     private LocalDateTime createdAt;
+
+    private Long bankCardId;
+    private String bankName;
+    private String cardName;
+    private String cardNumber;
 }

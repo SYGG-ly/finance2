@@ -19,4 +19,6 @@ public class RecordQueryRequest {
 
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime endDate;
+
+    private Long bankCardId;
 }
