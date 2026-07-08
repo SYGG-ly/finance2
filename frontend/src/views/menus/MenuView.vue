@@ -227,8 +227,8 @@ onMounted(loadData)
   margin-bottom: 20px;
   padding: 22px 24px;
   border-radius: 18px;
-  border: 1px solid rgba(14, 165, 233, 0.18);
-  background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(255, 255, 255, 0.98));
+  border: 1px solid rgba(13, 148, 136, 0.18);
+  background: linear-gradient(180deg, rgba(240, 253, 250, 0.95), rgba(255, 255, 255, 0.98));
 }
 
 .form-panel__head {
@@ -241,7 +241,7 @@ onMounted(loadData)
 .form-panel__head h3 {
   margin: 0 0 6px;
   font-size: 20px;
-  color: #0f172a;
+  color: var(--el-text-color-primary);
 }
 
 .form-panel__head p {

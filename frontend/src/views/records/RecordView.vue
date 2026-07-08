@@ -457,7 +457,7 @@ onMounted(async () => {
   display: block;
   margin-top: 10px;
   font-size: 28px;
-  color: #0f172a;
+  color: var(--el-text-color-primary);
 }
 
 .page {

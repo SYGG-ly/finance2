@@ -215,10 +215,10 @@ onMounted(async () => {
   gap: 16px;
 }
 
-.hero-grid article {
+ .hero-grid article {
   padding: 22px;
   border-radius: 18px;
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.1), rgba(249, 115, 22, 0.12));
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.08), rgba(217, 119, 6, 0.10));
 }
 
 .hero-grid span {
@@ -229,7 +229,7 @@ onMounted(async () => {
   display: block;
   margin-top: 8px;
   font-size: 28px;
-  color: #0f172a;
+  color: var(--el-text-color-primary);
 }
 
 .chart-grid {
@@ -273,7 +273,7 @@ onMounted(async () => {
 .audit-text {
   margin: 0;
   line-height: 1.8;
-  color: #0f172a;
+  color: var(--el-text-color-regular);
   white-space: pre-wrap;
 }
 
